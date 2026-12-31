@@ -20,7 +20,7 @@ const Cloud = (() => {
   const teams = async () => { await client(); return user ? ok(sb.from('teams').select('id,name,invite,members(user_id,person,owner)').order('created_at')) : []; };
 
   /* ---- Armar el estado con lo del servidor más lo propio que todavía no salió ---- */
-  const build = () => { const o = { people: [], projects: [], tasks: [], log: [], me: team.me, cur: S.cur }; raw.forEach((d, k) => o[row(k)[0]].push(d)); o.log.sort((a, b) => b.at - a.at); o.people.sort((a, b) => String(a.name).localeCompare(b.name)); o.projects.sort((a, b) => a.c - b.c); o.tasks.sort((a, b) => a.c - b.c || (a.s ?? 1e9) - (b.s ?? 1e9) || (a.e ?? 1e9) - (b.e ?? 1e9) || (a.id < b.id ? -1 : 1)); S = H.clean(o); base = index(S); H.save(S); if (ui.who && !person(ui.who)) ui.who = null; };
+  const build = () => { const o = { people: [], projects: [], tasks: [], log: [], me: team.me, cur: S.cur }; raw.forEach((d, k) => o[row(k)[0]].push(d)); o.log.sort((a, b) => b.at - a.at); o.people.sort((a, b) => String(a.name).localeCompare(b.name)); o.projects.sort((a, b) => a.c - b.c); o.tasks.sort((a, b) => a.c - b.c || (a.s ?? 1e9) - (b.s ?? 1e9) || (a.e ?? 1e9) - (b.e ?? 1e9) || (a.id < b.id ? -1 : 1)); S = H.clean(o); base = index(S); H.save(S); if (ui.who && !person(ui.who)) ui.who = null; if (S.cur !== 'all' && !project(S.cur)) S.cur = 'all'; };
   /* Redibuja sin pisar lo que se está escribiendo en una ventana abierta */
   const fresh = o => {
     build(); draw(o); if (!dlg.open) return; const i = dlg.dataset.id, a = document.activeElement;
@@ -30,7 +30,7 @@ const Cloud = (() => {
     if (loading || dragging) { queue.push(m); if (!loading) setTimeout(drain, 300); return; } const r = m.record || m.old_record; if (!r || r.team !== team?.id) return;
     if (m.table === 'members') { if (m.operation === 'DELETE' && r.user_id === user?.id) return leave(L('Ya no sos parte de ese equipo.', 'You are no longer part of that team.')); return roster(); }
     const k = r.kind + ':' + r.id; if (dirty.has(k)) return;
-    if (m.operation === 'DELETE') { if (!raw.delete(k)) return; } else { const isNew = !raw.has(k); if (JSON.stringify(raw.get(k)) === JSON.stringify(r.d)) return; raw.set(k, r.d); if (r.kind === 'log' && isNew && r.d.who !== team.me && ui.view !== 'act') { const g = H.clean({ people: [], projects: [], tasks: [], log: [r.d] }).log[0]; setTimeout(() => announce(g), 90); } }
+    if (m.operation === 'DELETE') { if (!raw.delete(k)) return; } else { const isNew = !raw.has(k); if (JSON.stringify(raw.get(k)) === JSON.stringify(r.d)) return; raw.set(k, r.d); if (r.kind === 'log' && isNew && r.d.who !== team.me) { const g = H.clean({ people: [], projects: [], tasks: [], log: [r.d] }).log[0]; setTimeout(() => announce(g), 90); } }
     repaint();
   }
   const drain = () => { const q = queue; queue = []; q.forEach(take); };
@@ -39,7 +39,7 @@ const Cloud = (() => {
     try {
       const all = []; for (let i = 0; ; i += 1000) { const p = await ok(sb.from('items').select('kind,id,d').eq('team', t).neq('kind', 'log').order('kind').order('id').range(i, i + 999)); all.push(...p); if (p.length < 1000) break; }
       all.push(...await ok(sb.from('items').select('kind,id,d').eq('team', t).eq('kind', 'log').order('at', { ascending: false }).limit(400))); if (team?.id !== t) return;
-      const mine = index(S), next = new Map(all.map(r => [r.kind + ':' + r.id, r.d])); dirty.forEach(k => mine.has(k) ? next.set(k, JSON.parse(mine.get(k))) : next.delete(k)); raw = next; fresh(); net(false);
+      const mine = index(S), next = new Map(all.map(r => [r.kind + ':' + r.id, r.d])); dirty.forEach(k => mine.has(k) ? next.set(k, JSON.parse(mine.get(k))) : next.delete(k)); raw = next; fresh(); net(false); landed(true);
     } catch (e) { fail(e); } finally { loading = false; drain(); flush(); }
   }
   async function roster() { try { const l = await teams(), t = l.find(x => x.id === team?.id); if (t) { set(t); if (dlg.open && dlgKind === 'team' && !dlg.contains(document.activeElement?.closest('input'))) openTeam(); } } catch { } }
@@ -116,7 +116,7 @@ function gate(on) {
 addEventListener('resize', () => { if (gated()) { glow.size(); if (still.matches) glow.draw(innerWidth / 2, dlg.getBoundingClientRect().top, 1, 4, .5); } });
 
 /* Lo que se quería hacer al llegar: después de entrar se abre el proyecto nuevo */
-let want = false; const inside = () => { if (want) { want = false; openProject(); } if (/^#(nuevo|entrar)$/.test(location.hash)) history.replaceState(null, '', '#board'); }, signedAs = () => `<p class="who"><span>${esc(Cloud.user.email)}</span><button type="button" class="lk" id="tout">${L('Salir', 'Sign out')}</button></p>`, wireOut = () => { $('#tout').onclick = () => { if (!Cloud.pending || lose()) Cloud.signOut(); }; };
+let want = false; const inside = () => { if (want) { want = false; openProject(); } if (/^#(nuevo|entrar)$/.test(location.hash)) history.replaceState(null, '', '#mine'); }, signedAs = () => `<p class="who"><span>${esc(Cloud.user.email)}</span><button type="button" class="lk" id="tout">${L('Salir', 'Sign out')}</button></p>`, wireOut = () => { $('#tout').onclick = () => { if (!Cloud.pending || lose()) Cloud.signOut(); }; };
 async function openAccount(why, isNew) {
   if (!Cloud.sb && !ls.get('sb-' + CLOUD.url.slice(8).split('.')[0] + '-auth-token') && !/access_token/.test(location.hash)) { Cloud.client().catch(() => { }); return openLogin(isNew || !!invited(), why); }   // nunca entró acá: el formulario aparece sin esperar
   wip(L('Entrando', 'Signing in')); let l; try { await Cloud.client(); if (!Cloud.user) return openLogin(isNew, why); if (invited()) return openJoin(); l = await Cloud.teams(); } catch (e) { return retry(e, () => openAccount(why, isNew)); }

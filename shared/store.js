@@ -25,6 +25,8 @@ const D = {
   month: n => fmt(n, { month: 'long', year: 'numeric' }).replace(' de ', ' '), wd: n => fmt(n, { weekday: 'short' }).replace('.', ''), num: n => new Date(n * 864e5).getUTCDate(),
   work: (a, b) => { let c = 0; for (let i = a; i <= b; i++) if (!D.off(i)) c++; return c; },
   next: n => { while (D.off(n)) n++; return n; },
+  /* La misma fecha, meses después. El 31 cae el último día si el mes es más corto */
+  addMonth: (n, k = 1) => { const d = new Date(n * 864e5), y = d.getUTCFullYear(), m = d.getUTCMonth() + k; return Math.floor(Date.UTC(y, m, Math.min(d.getUTCDate(), new Date(Date.UTC(y, m + 1, 0)).getUTCDate())) / 864e5); },
   add: (n, k) => { n = D.next(n); while (k > 0) { n++; if (!D.off(n)) k--; } return n; }
 };
 
@@ -52,7 +54,16 @@ const reaches = (tasks, a, b, seen = new Set()) => { if (a === b) return true; i
 
 /* ---- De una entrega y una fecha a los pasos para llegar ---- */
 const STEPS = [[L('Definir qué se entrega', 'Agree on what gets delivered'), 1], [L('Juntar lo que hace falta', 'Gather what you need'), 1.5], [L('Hacer la primera versión', 'Make the first version'), 4], [L('Revisarla con quien decide', 'Review it with whoever decides'), 1], [L('Hacer las correcciones', 'Make the changes'), 2], [L('Entregar', 'Deliver'), .6]];
-function plan(due, from = D.today()) {
+/* Plantillas: los pasos de cada tipo de proyecto. El número es cuánto pesa cada uno en el tiempo total */
+const TPL = {
+  gen: [L('Entrega de cualquier tipo', 'Any kind of delivery'), STEPS],
+  web: [L('Página web', 'Website'), [[L('Definir qué páginas lleva', 'Decide which pages it needs'), 1], [L('Juntar textos y fotos', 'Gather copy and photos'), 2], [L('Diseñar la portada', 'Design the home page'), 2], [L('Diseñar el resto', 'Design the rest'), 2], [L('Programarla', 'Build it'), 4], [L('Probarla en el celular', 'Test it on a phone'), 1], [L('Hacer las correcciones', 'Make the changes'), 1.5], [L('Publicarla', 'Publish it'), .5]]],
+  lan: [L('Lanzamiento de un producto', 'Product launch'), [[L('Definir el mensaje principal', 'Settle the main message'), 1], [L('Elegir a quién le hablamos', 'Choose who it is for'), 1], [L('Escribir los textos', 'Write the copy'), 2], [L('Hacer las fotos y el video', 'Make the photos and video'), 3], [L('Preparar la página', 'Prepare the page'), 3], [L('Probar la compra de punta a punta', 'Test the purchase end to end'), 1], [L('Avisar a clientes y prensa', 'Tell customers and press'), 1], [L('Lanzar', 'Launch'), .5]]],
+  cam: [L('Campaña de anuncios', 'Ad campaign'), [[L('Definir objetivo y presupuesto', 'Set the goal and budget'), 1], [L('Elegir el público', 'Choose the audience'), 1], [L('Escribir los anuncios', 'Write the ads'), 2], [L('Diseñar las piezas', 'Design the pieces'), 3], [L('Aprobarlas con el cliente', 'Get client approval'), 1], [L('Cargar la campaña', 'Set up the campaign'), 1], [L('Publicarla', 'Go live'), .5]]],
+  eve: [L('Evento', 'Event'), [[L('Fijar fecha, lugar y presupuesto', 'Set date, venue and budget'), 2], [L('Contratar proveedores', 'Book suppliers'), 3], [L('Armar la lista de invitados', 'Build the guest list'), 1.5], [L('Mandar las invitaciones', 'Send the invitations'), 1], [L('Confirmar quiénes van', 'Confirm who is coming'), 2], [L('Armar el orden del día', 'Plan the running order'), 1], [L('Ensayar y revisar el lugar', 'Rehearse and check the venue'), 1], [L('El evento', 'The event'), .5]]],
+  red: [L('Contenido para redes', 'Social content'), [[L('Elegir los temas', 'Choose the topics'), 1], [L('Escribir los textos', 'Write the copy'), 2], [L('Hacer las fotos o los videos', 'Make the photos or videos'), 3], [L('Editar', 'Edit'), 2], [L('Aprobar', 'Approve'), 1], [L('Programar las publicaciones', 'Schedule the posts'), .5]]]
+};
+function plan(due, from = D.today(), STEPS = TPL.gen[1]) {
   let days = []; for (let i = from; i <= due; i++) if (!D.off(i)) days.push(i);
   if (days.length < STEPS.length) { days = []; for (let i = from; i <= Math.max(from, due); i++) days.push(i); }
   const sum = STEPS.reduce((a, s) => a + s[1], 0), n = days.length; let acc = 0, prev = -1;
@@ -65,13 +76,15 @@ function plan(due, from = D.today()) {
 
 /* ---- Estado ---- */
 const blank = () => { const me = { id: 'me', name: L('Yo', 'Me') }; return { v: 1, me: me.id, cur: 'all', sample: false, people: [me], projects: [], tasks: [], log: [] }; };
+/* Una etiqueta se escribe siempre igual: en minúsculas y sin numeral */
+const tag = v => String(v ?? '').replace(/[#,]/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase().slice(0, 24);
 /* Lo que entra por un archivo se revisa campo por campo */
 function clean(o) {
   if (!o || !Array.isArray(o.tasks) || !Array.isArray(o.projects) || !Array.isArray(o.people)) return null;
   const S = (v, n = 200) => String(v ?? '').slice(0, n), N = v => Number.isFinite(v) ? Math.round(v) : null, b = blank();
   b.people = o.people.map(p => ({ id: S(p.id, 40), name: S(p.name, 60) || '?' })); if (!b.people.length) b.people = blank().people;
-  b.projects = o.projects.map(p => ({ id: S(p.id, 40), name: S(p.name, 120) || '?', due: N(p.due), c: N(p.c) ?? D.today() })); const pj = new Set(b.projects.map(p => p.id)), pe = new Set(b.people.map(p => p.id));
-  b.tasks = o.tasks.filter(t => t && pj.has(S(t.p, 40))).map(t => { let s = N(t.s), e = N(t.e); if (s == null || e == null) s = e = s ?? e; if (e < s) e = s; const st = ST.some(x => x.id === t.st) ? t.st : 'todo'; return { id: S(t.id, 40), p: S(t.p, 40), title: S(t.title) || '?', st, who: pe.has(t.who) ? t.who : null, s, e, dep: (Array.isArray(t.dep) ? t.dep : []).map(x => S(x, 40)), hot: !!t.hot, note: S(t.note, 4000), check: (Array.isArray(t.check) ? t.check : []).map(c => ({ t: S(c?.t), d: !!c?.d })), c: N(t.c) ?? D.today(), d: st === 'done' ? N(t.d) ?? D.today() : null }; });
+  b.projects = o.projects.map(p => ({ id: S(p.id, 40), name: S(p.name, 120) || '?', due: N(p.due), c: N(p.c) ?? D.today(), arc: !!p.arc })); const pj = new Set(b.projects.map(p => p.id)), pe = new Set(b.people.map(p => p.id));
+  b.tasks = o.tasks.filter(t => t && pj.has(S(t.p, 40))).map(t => { let s = N(t.s), e = N(t.e); if (s == null || e == null) s = e = s ?? e; if (e < s) e = s; const st = ST.some(x => x.id === t.st) ? t.st : 'todo'; return { id: S(t.id, 40), p: S(t.p, 40), title: S(t.title) || '?', st, who: pe.has(t.who) ? t.who : null, s, e, dep: (Array.isArray(t.dep) ? t.dep : []).map(x => S(x, 40)), hot: !!t.hot, note: S(t.note, 4000), check: (Array.isArray(t.check) ? t.check : []).map(c => ({ t: S(c?.t), d: !!c?.d })), tags: [...new Set((Array.isArray(t.tags) ? t.tags : []).map(tag).filter(Boolean))].slice(0, 8), rep: /^(d|w|2w|m)$/.test(t.rep) ? t.rep : '', c: N(t.c) ?? D.today(), d: st === 'done' ? N(t.d) ?? D.today() : null }; });
   b.log = (Array.isArray(o.log) ? o.log : []).slice(0, 400).map(g => ({ id: S(g.id, 40), at: Number(g.at) || Date.now(), who: S(g.who, 40), k: S(g.k, 10), id2: S(g.id2, 40), t: S(g.t), p: S(g.p, 40), a: typeof g.a === 'number' ? g.a : S(g.a, 400), b: typeof g.b === 'number' ? g.b : S(g.b, 1000) }));
   b.me = pe.has(o.me) ? o.me : b.people[0].id; b.cur = pj.has(o.cur) ? o.cur : 'all'; b.sample = !!o.sample; return b;
 }
@@ -79,5 +92,5 @@ let KEY = HOME; const use = k => { KEY = k || HOME; };             // con equipo
 const read = () => { try { return clean(JSON.parse(get(KEY))); } catch { return null; } };
 const save = s => put(KEY, JSON.stringify(s));
 
-window.H = { use, get KEY() { return KEY; }, lang, setLang, translate, D, ST, stName, glyph, id, esc, ini, cascade, reaches, plan, blank, clean, read, save };
+window.H = { use, get KEY() { return KEY; }, lang, setLang, translate, D, ST, stName, glyph, id, esc, ini, cascade, reaches, plan, TPL, tag, blank, clean, read, save };
 })();

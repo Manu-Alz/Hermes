@@ -2,11 +2,11 @@
 VIEWS.stats = {
   data() {
     const T = D.today(), l = shown({ all: 1 }).filter(t => t.st !== 'idea'), done = l.filter(t => t.st === 'done'), open = l.filter(t => t.st !== 'done'), lt = open.filter(late), wk = T - D.dow(T), dated = done.filter(t => t.e != null);
-    const pj = S.projects.filter(p => S.cur === 'all' || p.id === S.cur), over = pj.filter(p => p.due != null && open.some(t => t.p === p.id && t.e > p.due)), next = pj.filter(p => p.due != null && open.some(t => t.p === p.id)).sort((a, b) => a.due - b.due)[0];
+    const pj = S.projects.filter(p => S.cur === 'all' ? !p.arc : p.id === S.cur), over = pj.filter(p => p.due != null && open.some(t => t.p === p.id && t.e > p.due)), next = pj.filter(p => p.due != null && open.some(t => t.p === p.id)).sort((a, b) => a.due - b.due)[0];
     return { T, l, done, open, lt, wk, pj, over, next, week: done.filter(t => t.d >= wk).length, prev: done.filter(t => t.d >= wk - 7 && t.d < wk).length, dated, ontime: dated.filter(t => t.d <= t.e).length };
   },
   html() {
-    if (!S.projects.length) return empty(); const d = this.d = this.data(); if (!d.l.length) return headBar(L('Cómo vamos', 'How it is going')) + `<p class="nil">${L('Cuando haya tareas, acá vas a ver cómo vienen.', 'Once there are tasks, you will see how they are going here.')}</p>`;
+    if (empty()) return empty(); const d = this.d = this.data(); if (!d.l.length) return headBar(L('Cómo vamos', 'How it is going')) + `<p class="nil">${L('Cuando haya tareas, acá vas a ver cómo vienen.', 'Once there are tasks, you will see how they are going here.')}</p>`;
     const n = d.open.length, k = d.next && d.next.due - d.T, a = !n ? L('Está todo hecho.', 'Everything is done.') : d.lt.length ? L(d.lt.length === 1 ? 'Hay 1 tarea atrasada.' : `Hay ${d.lt.length} tareas atrasadas.`, d.lt.length === 1 ? '1 task is late.' : `${d.lt.length} tasks are late.`) : L('Vienen al día.', 'You are on schedule.');
     const b = !n ? '' : d.over.length ? L(`Con las fechas de ahora, ${d.over[0].name} termina después de su entrega.`, `With the current dates, ${d.over[0].name} finishes after its due date.`) : d.next ? (k < 0 ? L(`${d.next.name} se entregaba hace ${days(-k)}.`, `${d.next.name} was due ${days(-k)} ago.`) : L(`${n === 1 ? 'Falta 1 tarea' : `Faltan ${n} tareas`} y ${k === 1 ? 'queda' : 'quedan'} ${days(k)} para entregar ${d.next.name}.`, `${n === 1 ? '1 task' : `${n} tasks`} left and ${days(k)} until ${d.next.name} is due.`)) : L(`Faltan ${n} tareas.`, `${n} tasks left.`);
     const kp = (t, v, s) => `<div><dt>${t}</dt><dd>${v}</dd><p>${s}</p></div>`, df = d.week - d.prev;
