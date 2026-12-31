@@ -2,7 +2,9 @@
 //   POST /plan        lo que pide la app: empezar, confirmar, cancelar, seguir, cambiar, portal
 //   POST /plan/aviso  lo que avisa Polar cuando cambia una suscripción
 // La clave de Polar va en Supabase, Edge Functions, Secrets, con el nombre POLAR_TOKEN. Nunca en este archivo.
-const APP = "https://manu-alz.github.io/Hermes/app/index.html", VERSION = "2026-10";
+const APP = "https://manu-alz.github.io/Hermes/app/index.html", SITIO = new URL(APP), VERSION = "2026-10";
+// Para probar en la computadora, solo con el modo de prueba de Polar
+const PRUEBA = ["127.0.0.1:8790", "localhost:8790"];
 const API: Record<string, string> = { sandbox: "https://sandbox-api.polar.sh", production: "https://api.polar.sh" };
 // Los mismos precios que shared/plans.js, en centavos de dólar. Se usan solo al crear los productos en Polar
 const PLANES: Record<string, { name: string; description: string; amount: number }> = {
@@ -46,6 +48,8 @@ async function quien(req: Request) {
   const r = await fetch(BASE + "/auth/v1/user", { headers: { apikey: KEY, authorization: a } }); if (!r.ok) throw new Stop("no_session", 401);
   return await r.json();
 }
+// La página donde se abre el formulario de pago: Polar le avisa solo a esa cómo salió
+const origen = (modo: string, req: Request) => { const o = req.headers.get("origin") || ""; return modo === "sandbox" && PRUEBA.some((h) => o === "http://" + h) ? o : SITIO.origin; };
 const uuid = (x: unknown) => { if (typeof x !== "string" || !/^[0-9a-f-]{36}$/i.test(x)) throw new Stop("bad_request"); return x; };
 async function app(req: Request) {
   const u = await quien(req), q = await req.json().catch(() => { throw new Stop("bad_request"); }), team = uuid(q.team), c = await db("cobro_ver", { t: team, u: u.id });
@@ -54,8 +58,8 @@ async function app(req: Request) {
   switch (q.do) {
     case "empezar": {
       if (c.gift || c.alive) throw new Stop("already"); if (!c.productos[q.plan]) throw new Stop("bad_request"); if (q.plan === "solo" && c.members > 1) throw new Stop("many");
-      const s = await polar(c.modo, "POST", "checkouts/", { products: [c.productos[q.plan]], external_customer_id: u.id, customer_email: u.email, allow_trial: !c.used, metadata: { team, user: u.id }, success_url: APP + "?pago={CHECKOUT_ID}", return_url: APP, locale: q.lang === "en" ? "en" : "es" });
-      return say({ url: s.url + (s.url.includes("?") ? "&" : "?") + "theme=dark" });
+      const s = await polar(c.modo, "POST", "checkouts/", { products: [c.productos[q.plan]], external_customer_id: u.id, customer_email: u.email, allow_trial: !c.used, metadata: { team, user: u.id }, success_url: APP + "?pago={CHECKOUT_ID}", return_url: APP, embed_origin: origen(c.modo, req), locale: q.lang === "en" ? "en" : "es" });
+      return say({ id: s.id, url: s.url + (s.url.includes("?") ? "&" : "?") + "theme=dark" });
     }
     // Al volver de pagar no se espera al aviso: se pregunta en el momento
     case "confirmar": {
@@ -105,6 +109,8 @@ async function preparar(req: Request) {
     // Un dueño puede tener varios equipos; la prueba es una por persona o tarjeta; el cambio de plan se hace en Hermes, que mira cuánta gente hay
     subscription_settings: { ...org.subscription_settings, allow_multiple_subscriptions: true, prevent_trial_abuse: true, proration_behavior: "prorate", benefit_revocation_grace_period: 14 },
     customer_portal_settings: { ...p, subscription: { ...p.subscription, update_plan: false, update_seats: false } },
+    // Las páginas que pueden abrir el formulario de pago. Se suman a las que ya haya
+    embed_hosts: [...new Set([...(org.embed_hosts || []), SITIO.host, ...(modo === "sandbox" ? PRUEBA : [])])],
     feature_settings: { ...org.feature_settings, checkout_localization_enabled: true },
   });
   const have = (await polar(modo, "GET", "products/?limit=100&is_archived=false")).items, productos: Record<string, string> = {};

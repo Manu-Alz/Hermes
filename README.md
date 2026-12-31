@@ -50,7 +50,7 @@ HTML, CSS y JavaScript sin instalación ni compilación. Se sube tal cual a GitH
 
 ## La suscripción
 
-Una semana gratis con la tarjeta puesta; después se renueva todos los meses hasta que se cancele. La paga quien creó el equipo, y cobra [Polar](https://polar.sh): la tarjeta nunca pasa por Hermes.
+Una semana gratis con la tarjeta puesta; después se renueva todos los meses hasta que se cancele. La paga quien creó el equipo, y cobra [Polar](https://polar.sh): su formulario se abre encima de la app y la tarjeta nunca pasa por Hermes. Si el formulario no llega a cargar, se sigue en la página de Polar, que al terminar vuelve sola.
 
 **Está apagada** hasta que haya una cuenta de Polar: todos usan Hermes como siempre y la página no muestra precios. Para prenderla:
 
@@ -59,6 +59,8 @@ Una semana gratis con la tarjeta puesta; después se renueva todos los meses has
 3. Poner una clave cualquiera en `private.cobro.llave` y llamar una vez a `/plan/preparar` con `{"llave":"…"}`. Crea en Polar los dos planes y los avisos, y borra esa clave sola.
 4. Probar el recorrido entero. Polar tiene un modo de prueba (sandbox), con cuenta y clave aparte.
 5. Prender `private.cobro.activa` en Supabase y `on` en `shared/plans.js`.
+
+**Si Hermes se muda de dirección** (por ejemplo, a un dominio propio): cambiar `APP` en `supabase/functions/plan/index.ts`, publicar la función y agregar la dirección nueva en Polar, Settings, Embedding. Sin eso, el formulario de pago no se abre. Con un dominio propio verificado en Polar también aparecen Apple Pay y Google Pay.
 
 **Cambiar un precio:** va en tres lugares: `shared/plans.js` (dólares), `PLANES` en `supabase/functions/plan/index.ts` (centavos) y el producto en Polar. Quien ya está suscripto sigue pagando lo que pagaba.
 

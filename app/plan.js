@@ -1,8 +1,8 @@
 /* La suscripción del equipo: elegir plan, empezar la semana gratis, cancelar y lo que se ve cuando termina.
-   La tarjeta se pone en la página de Polar: acá nunca pasa ningún dato de pago. Quién puede guardar cambios lo decide el servidor
+   La tarjeta se pone en el formulario de Polar, que se abre encima de la app: acá nunca pasa ningún dato de pago. Quién puede guardar cambios lo decide el servidor
    (supabase/02_suscripcion.sql); esto es solo lo que se muestra. */
 const Plan = (() => {
-  let b = null, id = '', mute = 0;
+  let b = null, id = '', mute = 0, paying = false;
   const key = t => 'hermes:bill:' + t, day = s => s ? D.of(new Date(s)) : null;
   /* Lo último que contestó el servidor, para no esperar al abrir */
   const use = t => { if (id === t) return; id = t; try { b = JSON.parse(ls.get(key(t))); } catch { b = null; } };
@@ -19,23 +19,35 @@ const Plan = (() => {
 
   /* ---- Se llama cuando cambia algo del plan: pide elegir uno, o vuelve a mostrar la app ---- */
   function apply() {
-    if (!Cloud.team) return false;
+    if (!Cloud.team || paying) return false;   // con el pago abierto no se toca nada de atrás
     if (never()) { if (!(gated() && dlg.open && $('#plf'))) { gate(true); choose(); } return true; }
     if (gated()) { if (dlg.open) closeDlg(); gate(false); draw({ fresh: true }); } else { draw(); if (dlg.open && dlgKind === 'sub') open(); } return false;
   }
   const refresh = async () => { await load(); if (on() && b.status && end() < D.today() && own() && !/canceled/.test(b.status)) { try { await ask({ do: 'mirar' }); await load(); } catch { } } return apply(); };
 
   /* ---- Elegir plan ---- */
-  const cards = k => `<fieldset class="pickp"><legend class="vh">${L('Elegí un plan', 'Choose a plan')}</legend>${[['solo', L('Una cuenta, para lo tuyo.', 'One account, for your own work.')], ['team', L('Un solo precio para toda tu gente.', 'One price for all your people.')]].map(([p, s]) => { const no = p === 'solo' && b.members > 1; return `<label><input type="radio" name="pl" value="${p}"${p === k ? ' checked' : ''}${no ? ' disabled' : ''}><span><b>${name(p)}</b><small>${no ? L(`Ya son ${b.members} en el equipo.`, `There are already ${b.members} of you.`) : s}</small></span><em>${PLANS.money(PLANS[p].price)}<small>${L('por mes', 'a month')}</small></em></label>`; }).join('')}</fieldset>`;
+  const cards = k => `<fieldset class="pickp"><legend class="vh">${L('Elegí un plan', 'Choose a plan')}</legend>${[['solo', L('Una cuenta, para lo tuyo.', 'One account, for your own work.')], ['team', L('Un solo precio para toda tu gente.', 'One price for all your people.')]].map(([p, s]) => { const no = p === 'solo' && b.members > 1; return `<label><input type="radio" name="pl" value="${p}"${p === k ? ' checked autofocus' : ''}${no ? ' disabled' : ''}><span><b>${name(p)}</b><small>${no ? L(`Ya son ${b.members} en el equipo.`, `There are already ${b.members} of you.`) : s}</small></span><em>${PLANS.money(PLANS[p].price)}<small>${L('por mes', 'a month')}</small></em></label>`; }).join('')}</fieldset>`;
   function choose(why) {
     if (!own()) return openDlg('acc', `${head(esc(Cloud.team.name))}<p class="lead">${L('Este equipo todavía no tiene una suscripción. La activa quien lo creó.', 'This team has no subscription yet. Whoever created it can start one.')}</p><footer><button type="button" class="btn go" data-act="account">${L('Mis equipos', 'My teams')}</button></footer>${signedAs()}`), wireOut();
     const last = D.today() + PLANS.days, used = b.used, pre = b.members > 1 ? 'team' : ls.get('hermes:plan') === 'team' ? 'team' : 'solo';
     openDlg('acc', `<form id="plf">${head(used ? L('Volvé a activar Hermes', 'Turn Hermes back on') : L('Empezá tu semana gratis', 'Start your free week'))}<p class="lead">${why ? esc(why) + ' ' : ''}${used ? L('Lo que cargaste sigue guardado. Elegí cómo seguir.', 'What you added is still saved. Choose how to continue.') : L('Tenés todas las funciones desde ahora. Elegí cómo la vas a usar.', 'You get every feature right away. Choose how you will use it.')}</p>${cards(pre)}<p class="terms" id="plt"></p><p class="err" role="alert"></p><footer><button class="btn go">${L('Continuar con la tarjeta', 'Continue to payment')}</button></footer></form>${gated() ? `<p class="alt"><button type="button" class="lk" data-act="account">${L('Mis equipos', 'My teams')}</button></p>${signedAs()}` : ''}`);
     const say = () => { const p = PLANS.money(PLANS[$('[name=pl]:checked', dlg).value].price); $('#plt').innerHTML = used ? L(`Hoy se cobran ${p}, y después lo mismo cada mes. Podés cancelar cuando quieras.`, `You are charged ${p} today, and then the same every month. You can cancel whenever you want.`) : L(`Hoy no pagás nada. El <b>${D.long(last)}</b> se cobran ${p}, y después lo mismo cada mes. Si cancelás antes de ese día, no pagás.`, `You pay nothing today. On <b>${D.long(last)}</b> you are charged ${p}, and then the same every month. If you cancel before that day, you pay nothing.`); };
     $$('[name=pl]', dlg).forEach(r => { r.onchange = say; }); say(); if (gated()) wireOut();
-    send('#plf', async () => { const plan = $('[name=pl]:checked', dlg).value; ls.put('hermes:plan', plan); const { url } = await ask({ do: 'empezar', plan }); if (!/^https:\/\/([\w-]+\.)*polar\.sh\//.test(url)) throw Object.assign(new Error('plan'), { code: 'server' }); location.href = url; });
+    send('#plf', async () => { const plan = $('[name=pl]:checked', dlg).value; ls.put('hermes:plan', plan); const { url, id: pago } = await ask({ do: 'empezar', plan }); if (!/^https:\/\/([\w-]+\.)*polar\.sh\//.test(url)) throw Object.assign(new Error('plan'), { code: 'server' }); await pay(url, pago); });
   }
-  /* Al volver de la página de pago. Se pregunta hasta que Polar confirme */
+  /* El pago se abre encima de la app. Si no llega a cargar, se sigue en la página de Polar, que después vuelve sola */
+  const LIB = { src: 'https://cdn.jsdelivr.net/npm/@polar-sh/checkout@0.6.2/dist/embed.global.js', sri: 'sha384-e96p3bMSNUJbavzl83jvbh/LCSQfSkbXCpnzovVeJvZR7Cs9PJEEIlJnmC3khotO' };
+  const lib = () => window.Polar?.EmbedCheckout ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement('script'); Object.assign(s, { src: LIB.src, integrity: LIB.sri, crossOrigin: 'anonymous', onload: ok, onerror: no }); document.head.append(s); });
+  async function pay(url, pago) {
+    const leave = () => { location.href = url; }; try { await lib(); } catch { return leave(); }
+    if (dlg.open) closeDlg(); paying = true; const back0 = [...document.body.children].filter(e => !e.inert); back0.forEach(e => { e.inert = true; });
+    const end = () => { paying = false; back0.forEach(e => { e.inert = false; }); }, late = setTimeout(leave, 15000), c = await Polar.EmbedCheckout.create(url, { theme: 'dark' }); clearTimeout(late);
+    const f = $('iframe[src*="polar.sh"]'); if (f) { f.title = L('Pago de tu suscripción', 'Payment for your subscription'); f.focus(); } let sent = false;
+    c.addEventListener('confirmed', () => { sent = true; });   // mientras se procesa, no se puede cerrar
+    c.addEventListener('success', e => { e.preventDefault(); c.close(); end(); back(pago); });
+    c.addEventListener('close', () => { if (sent) return; end(); if (locked()) choose(); else apply(); });
+  }
+  /* Al terminar el pago, o al volver de la página de Polar. Se pregunta hasta que Polar confirme */
   async function back(pago) {
     gate(true); wip(L('Confirmando tu suscripción', 'Confirming your subscription'));
     try {
