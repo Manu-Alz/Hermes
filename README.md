@@ -2,7 +2,7 @@
 
 Productividad para equipos: tablero, calendario, Gantt, estadísticas y actividad. Hermana de [Aeronym](https://manu-alz.github.io/Aeronym/), pero independiente.
 
-HTML, CSS y JavaScript sin instalación ni compilación. Se abre con doble clic en `index.html` o se sube tal cual a GitHub Pages. Las cuentas y los equipos usan Supabase.
+HTML, CSS y JavaScript sin instalación ni compilación. Se sube tal cual a GitHub Pages. Para probarlo en la computadora hace falta un servidor local que acepte direcciones sin `.html`: los enlaces van a `app/` y a `guia`. Las cuentas y los equipos usan Supabase.
 
 | Archivo | Qué es |
 |---|---|
@@ -32,6 +32,6 @@ HTML, CSS y JavaScript sin instalación ni compilación. Se abre con doble clic 
 
 ## Antes de invitar gente (panel de Supabase, proyecto `hermes`)
 
-1. **Authentication → URL Configuration:** en *Site URL*, `https://manu-alz.github.io/Hermes/`; en *Redirect URLs*, `https://manu-alz.github.io/Hermes/app/index.html`.
+1. **Authentication → URL Configuration:** en *Site URL*, `https://manu-alz.github.io/Hermes/`; en *Redirect URLs*, `https://manu-alz.github.io/Hermes/app/index.html`. Va con `index.html` porque los mails mandan ahí; la app acorta la dirección al abrirse.
 2. **Authentication → Emails → SMTP:** conectar un servicio de mail propio. Mientras no esté, Supabase solo le escribe a los integrantes de la organización, así que nadie más puede confirmar su cuenta ni recuperar la contraseña.
 3. El plan gratis pausa el proyecto si pasa un tiempo sin uso. Se reactiva desde el panel.

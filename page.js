@@ -4,9 +4,9 @@ const { D, glyph, stName, esc } = H, $ = q => document.querySelector(q), $$ = q 
 const lg = $('#lang'); lg.textContent = H.lang === 'es' ? 'EN' : 'ES'; lg.setAttribute('aria-label', H.lang === 'es' ? 'View in English' : 'Ver en español'); lg.onclick = () => H.setLang(H.lang === 'es' ? 'en' : 'es');
 
 /* Si el enlace del mail cae acá, se sigue en la app */
-if (/access_token=|error_description=/.test(location.hash)) location.replace('app/index.html' + location.hash);
+if (/access_token=|error_description=/.test(location.hash)) location.replace('app/' + location.hash);
 /* Si ya hay un equipo abierto en este navegador, el botón va directo a la app */
-try { if (localStorage.getItem('hermes:team')) { const b = $('#enter'); b.textContent = L('Abrir Hermes', 'Open Hermes'); b.href = 'app/index.html'; } } catch { }
+try { if (localStorage.getItem('hermes:team')) { const b = $('#enter'); b.textContent = L('Abrir Hermes', 'Open Hermes'); b.href = 'app/'; } } catch { }
 $('#yr').textContent = new Date().getFullYear();
 const past = () => document.documentElement.classList.toggle('past', scrollY > (document.documentElement.classList.contains('trip') ? $('#stage').offsetHeight - innerHeight : 0) + 40); addEventListener('scroll', past, { passive: true }); past();
 

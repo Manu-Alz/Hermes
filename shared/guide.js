@@ -6,7 +6,7 @@ window.Guide = {
 if (document.body.classList.contains('gp')) {
   const $ = q => document.querySelector(q), es = H.lang === 'es', lg = $('#lang'); Guide.dress(document); if (!es) document.title = 'How to use Hermes';
   lg.textContent = es ? 'EN' : 'ES'; lg.setAttribute('aria-label', es ? 'View in English' : 'Ver en español'); lg.onclick = () => H.setLang(es ? 'en' : 'es');
-  try { if (localStorage.getItem('hermes:team')) { $('#enter').textContent = L('Abrir Hermes', 'Open Hermes'); $('#enter').href = 'app/index.html'; } } catch { }
+  try { if (localStorage.getItem('hermes:team')) { $('#enter').textContent = L('Abrir Hermes', 'Open Hermes'); $('#enter').href = 'app/'; } } catch { }
   /* El índice marca el tema que se está leyendo */
   const links = [...document.querySelectorAll('.guide nav a')], secs = links.map(a => $(a.hash)), mark = () => { let k = 0; secs.forEach((s, i) => { if (s.offsetParent && s.getBoundingClientRect().top < innerHeight * .4) k = i; }); links.forEach((a, i) => i === k ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')); };
   addEventListener('scroll', mark, { passive: true }); mark();

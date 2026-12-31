@@ -2,6 +2,8 @@
    Con equipo, app/cloud.js los comparte y acá queda la última copia.
    Las fechas son días enteros desde 1970: sumar un día es sumar 1. */
 (() => {
+/* La dirección se ve corta, sin index.html ni .html, aunque se entre por un enlace viejo. Lo que viene después del # se conserva */
+if (/^http/.test(location.protocol) && /\.html$/.test(location.pathname)) history.replaceState(history.state, '', location.pathname.replace(/(index)?\.html$/, '') + location.search + location.hash);
 const HOME = 'hermes:v1', LK = 'hermes:lang';
 const get = k => { try { return localStorage.getItem(k); } catch { return null; } }, put = (k, v) => { try { localStorage.setItem(k, v); return true; } catch { return false; } };
 const lang = get(LK) || (/^es/i.test(navigator.language || '') ? 'es' : 'en');
