@@ -1,0 +1,31 @@
+# Hermes
+
+Productividad para equipos: tablero, calendario, Gantt, estadísticas y actividad. Hermana de [Aeronym](https://manu-alz.github.io/Aeronym/), pero independiente.
+
+HTML, CSS y JavaScript sin instalación ni compilación. Se abre con doble clic en `index.html` o se sube tal cual a GitHub Pages. Las cuentas y los equipos usan Supabase.
+
+| Archivo | Qué es |
+|---|---|
+| `index.html`, `page.css`, `page.js` | La página debajo de la portada: las cinco vistas, el ejemplo de atraso y el pedido que arma el plan |
+| `hero.js`, `shared/trip.js` | La portada (la "Línea de tiempo" de ideas): carga, rayo, tablero animado y segunda escena al bajar. El mismo rayo cierra la página |
+| `shared/store.js` | Datos, fechas, plan automático, corrimiento de fechas, ejemplo y guardado |
+| `shared/base.css`, `shared/logo.js` | Colores, botones y logo |
+| `app/` | La app: un archivo por vista (`board`, `calendar`, `gantt`, `stats`, `activity`), más `dialogs`, `ui` y `main` |
+| `app/cloud.js` | Cuentas, equipos, invitaciones y cambios en vivo |
+| `supabase/01_equipos.sql` | Tablas y permisos, tal como están en el proyecto `hermes` de Supabase |
+
+## Cosas para saber
+
+- **Sin cuenta**, los datos viven en el navegador (`localStorage`). **Con equipo**, van a Supabase y en el navegador queda la última copia, para abrir rápido y seguir sin conexión.
+- **Cómo se comparte:** cada tarea, proyecto, persona o movimiento es una fila de `items`. Se manda solo lo que cambió; si dos personas tocan la misma tarea a la vez, queda lo último que llegó. "Deshacer" vuelve atrás solo lo propio.
+- **Permisos:** cada equipo ve únicamente lo suyo. Se entra con el enlace de invitación, que cambia solo cuando alguien sale. La clave de `app/cloud.js` es pública a propósito: lo que protege son los permisos del SQL.
+- **Logo:** está en `shared/logo.js`. La carga anima cada pieza de `mark` (una por cada `Z`) y cada letra de `letters`. También está copiado en el ícono de las dos `index.html`.
+- **Idiomas:** español e inglés, según el navegador. En el HTML, el inglés va en `data-en`; en el código, `L('español', 'inglés')`.
+- **Pasos automáticos:** la lista `STEPS` en `shared/store.js`. El número es cuánto pesa cada paso en el tiempo total.
+- **Teclas en la app:** `N` tarea nueva, `/` buscar, `1` a `5` cambiar de vista, `Ctrl+Z` deshacer. En el Gantt, las flechas mueven la barra elegida.
+
+## Antes de invitar gente (panel de Supabase, proyecto `hermes`)
+
+1. **Authentication → URL Configuration:** en *Site URL*, la dirección donde se publique Hermes; en *Redirect URLs*, la misma con `/app/index.html`.
+2. **Authentication → Emails → SMTP:** conectar un servicio de mail propio. Mientras no esté, Supabase solo le escribe a los integrantes de la organización, así que nadie más puede confirmar su cuenta ni recuperar la contraseña.
+3. El plan gratis pausa el proyecto si pasa un tiempo sin uso. Se reactiva desde el panel.

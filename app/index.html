@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Hermes</title><meta name="description" content="Tablero, calendario, Gantt, estadísticas y actividad de tu equipo en un solo lugar." data-en-content="Your team's board, calendar, Gantt chart, stats and activity in one place."><meta name="theme-color" content="#090808">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-75 -145 560 560'%3E%3Crect x='-75' y='-145' width='560' height='560' rx='120'/%3E%3Cpath fill='%23f6f4f2' d='M170 0H410L361 78H121ZM110 96H275L226 174H61ZM49 192H144L95 270H0Z'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="../shared/base.css"><link rel="stylesheet" href="app.css">
+</head><body>
+<div class="app">
+  <aside class="side"><a class="logo" href="../index.html" aria-label="Hermes, volver a la página" data-en-aria-label="Hermes, back to the website"><svg data-lockup></svg></a>
+    <nav id="tabs" aria-label="Vistas" data-en-aria-label="Views"></nav>
+    <div class="here" id="here"></div></aside>
+  <div class="main">
+    <header class="top">
+      <label class="pick"><span class="vh" data-en="Project">Proyecto</span><select id="proj"></select><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></label>
+      <button class="btn sq" id="pedit" aria-label="Editar proyecto" data-en-aria-label="Edit project"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg></button>
+      <label class="find"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg><input id="q" type="search" placeholder="Buscar" data-en-placeholder="Search" aria-label="Buscar tareas" data-en-aria-label="Search tasks"></label>
+      <button class="btn sq" id="menu" aria-haspopup="menu" aria-expanded="false" aria-label="Más opciones" data-en-aria-label="More options"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="2.6"/></svg></button>
+      <button class="btn go" id="new"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span data-en="New task">Nueva tarea</span></button>
+    </header>
+    <div class="note" id="sample" hidden><p data-en="This is an example team, so you can try everything.">Este es un equipo de ejemplo, para que pruebes todo.</p><button class="btn" id="fresh" data-en="Start with my own">Empezar con lo mío</button></div>
+    <div class="note" id="net" hidden><p data-en="No connection. Your changes are saved here and go out when it returns.">Sin conexión. Tus cambios quedan guardados acá y se mandan cuando vuelva.</p></div>
+    <main id="view" tabindex="-1"></main>
+  </div>
+</div>
+<div class="menu" id="pop" role="menu" hidden></div>
+<dialog id="dlg"><div id="dlg-in"></div></dialog>
+<div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+<div class="tip" id="tip" hidden></div>
+<script src="../shared/store.js"></script><script src="../shared/logo.js"></script>
+<script src="ui.js"></script><script src="board.js"></script><script src="calendar.js"></script><script src="gantt.js"></script><script src="stats.js"></script><script src="activity.js"></script><script src="dialogs.js"></script><script src="cloud.js"></script><script src="main.js"></script>
+</body></html>

@@ -1,0 +1,147 @@
+/* Cuentas y equipos (Supabase). Sin cuenta, Hermes sigue guardando todo en este navegador.
+   Con equipo, cada proyecto, tarea, persona o movimiento es una fila de "items": se manda solo lo que cambió y los demás lo reciben al instante.
+   La clave de acá abajo es pública: lo que protege los datos son los permisos de supabase/01_equipos.sql. */
+const CLOUD = { url: 'https://zghanhhazufuiteduavw.supabase.co', key: 'sb_publishable_5g-t3M0WDRpN7GgPoNK7tg_GQ9p_bfg', lib: 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js', sri: 'sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p' };
+const ls = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, put: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch { } } };
+const KINDS = ['people', 'projects', 'tasks', 'log'];
+const Cloud = (() => {
+  let sb = null, user = null, team = null, ch = null, raw = new Map(), base = new Map(), dirty = new Set(), queue = [], loading = false, busy = false, wait = 1500, timer = 0, paint = 0, here = [], off = false;
+  const row = k => { const i = k.indexOf(':'); return [k.slice(0, i), k.slice(i + 1)]; }, pk = () => 'hermes:p:' + team.id;
+  const index = s => { const m = new Map(); KINDS.forEach(k => s[k].forEach(d => m.set(k + ':' + d.id, JSON.stringify(d)))); return m; };
+  const mark = (k, on) => { on ? dirty.add(k) : dirty.delete(k); let p = {}; try { p = JSON.parse(ls.get(pk())) || {}; } catch { } on ? p[k] = 1 : delete p[k]; ls.put(pk(), JSON.stringify(p)); };   // lo que falta mandar sobrevive a cerrar la ventana
+
+  /* La librería se baja recién cuando hace falta */
+  const lib = () => window.supabase ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement('script'); s.src = CLOUD.lib; s.integrity = CLOUD.sri; s.crossOrigin = 'anonymous'; s.onload = ok; s.onerror = () => { s.remove(); no(Object.assign(new Error('net'), { code: 'net' })); }; document.head.append(s); });
+  async function client() {
+    if (!sb) { await lib(); sb ||= window.supabase.createClient(CLOUD.url, CLOUD.key); sb.auth.onAuthStateChange((e, s) => { user = s?.user || null; if (e === 'PASSWORD_RECOVERY') setTimeout(openPass); if (e === 'SIGNED_OUT' && team) setTimeout(() => leave(true)); }); }
+    user = (await sb.auth.getSession()).data.session?.user || null; return sb;
+  }
+  const ok = async q => { const { data, error } = await q; if (error) throw error; return data; };
+  const teams = async () => { await client(); return user ? ok(sb.from('teams').select('id,name,invite,members(user_id,person,owner)').order('created_at')) : []; };
+
+  /* ---- Armar el estado con lo del servidor más lo propio que todavía no salió ---- */
+  const build = () => { const o = { people: [], projects: [], tasks: [], log: [], me: team.me, cur: S.cur }; raw.forEach((d, k) => o[row(k)[0]].push(d)); o.log.sort((a, b) => b.at - a.at); o.people.sort((a, b) => String(a.name).localeCompare(b.name)); o.projects.sort((a, b) => a.c - b.c); o.tasks.sort((a, b) => a.c - b.c || (a.s ?? 1e9) - (b.s ?? 1e9) || (a.e ?? 1e9) - (b.e ?? 1e9) || (a.id < b.id ? -1 : 1)); S = H.clean(o); S.sample = false; base = index(S); H.save(S); if (ui.who && !person(ui.who)) ui.who = null; };
+  /* Redibuja sin pisar lo que se está escribiendo en una ventana abierta */
+  const fresh = o => {
+    build(); draw(o); if (!dlg.open) return; const i = dlg.dataset.id, a = document.activeElement;
+    if (dlgKind === 'task') { if (!task(i)) { closeDlg(); toast(L('Alguien borró esa tarea.', 'Someone deleted that task.')); } else if (!(dlg.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) openTask(i); } else if (dlgKind === 'team' && !dlg.contains(a?.closest('input,textarea'))) openTeam();
+  }, repaint = () => { clearTimeout(paint); paint = setTimeout(() => dragging ? repaint() : fresh({ flip: true }), 50); };
+  function take(m) {
+    if (loading || dragging) { queue.push(m); if (!loading) setTimeout(drain, 300); return; } const r = m.record || m.old_record; if (!r || r.team !== team?.id) return;
+    if (m.table === 'members') { if (m.operation === 'DELETE' && r.user_id === user?.id) return leave(false, L('Ya no sos parte de ese equipo.', 'You are no longer part of that team.')); return roster(); }
+    const k = r.kind + ':' + r.id; if (dirty.has(k)) return;
+    if (m.operation === 'DELETE') { if (!raw.delete(k)) return; } else { const isNew = !raw.has(k); if (JSON.stringify(raw.get(k)) === JSON.stringify(r.d)) return; raw.set(k, r.d); if (r.kind === 'log' && isNew && r.d.who !== team.me && ui.view !== 'act') { const g = H.clean({ people: [], projects: [], tasks: [], log: [r.d] }).log[0]; setTimeout(() => announce(g), 90); } }
+    repaint();
+  }
+  const drain = () => { const q = queue; queue = []; q.forEach(take); };
+  async function pull() {
+    if (loading) return; loading = true; const t = team.id;
+    try {
+      const all = []; for (let i = 0; ; i += 1000) { const p = await ok(sb.from('items').select('kind,id,d').eq('team', t).neq('kind', 'log').order('kind').order('id').range(i, i + 999)); all.push(...p); if (p.length < 1000) break; }
+      all.push(...await ok(sb.from('items').select('kind,id,d').eq('team', t).eq('kind', 'log').order('at', { ascending: false }).limit(400))); if (team?.id !== t) return;
+      const mine = index(S), next = new Map(all.map(r => [r.kind + ':' + r.id, r.d])); dirty.forEach(k => mine.has(k) ? next.set(k, JSON.parse(mine.get(k))) : next.delete(k)); raw = next; fresh(); net(false);
+    } catch (e) { fail(e); } finally { loading = false; drain(); flush(); }
+  }
+  async function roster() { try { const l = await teams(), t = l.find(x => x.id === team?.id); if (t) { set(t); if (dlg.open && dlgKind === 'team' && !dlg.contains(document.activeElement?.closest('input'))) openTeam(); } } catch { } }
+  const set = t => { const m = t.members.find(x => x.user_id === user.id); team = { ...t, me: m.person, owner: m.owner }; ls.put('hermes:team', JSON.stringify({ id: team.id, name: team.name, me: team.me, owner: team.owner, invite: team.invite, members: team.members })); };
+
+  /* ---- Mandar lo que cambió. Devuelve la diferencia, para poder deshacer solo lo propio ---- */
+  function push(logGone) {
+    const now = index(S), diff = []; now.forEach((v, k) => { if (base.get(k) !== v) { diff.push([k, base.get(k) ?? null, v]); raw.set(k, JSON.parse(v)); mark(k, true); } });
+    base.forEach((v, k) => { if (!now.has(k) && (logGone || !k.startsWith('log:'))) { diff.push([k, v, null]); raw.delete(k); mark(k, true); } }); base = now; flush(); return diff;
+  }
+  function revert(diff) {
+    const now = index(S); let skipped = 0; diff.forEach(([k, a, b]) => { if ((now.get(k) ?? null) !== b && !k.startsWith('log:')) return skipped++; const [kind, id] = row(k), l = S[kind], i = l.findIndex(x => x.id === id); a == null ? i >= 0 && l.splice(i, 1) : i >= 0 ? l[i] = JSON.parse(a) : l.push(JSON.parse(a)); });
+    if (S.cur !== 'all' && !project(S.cur)) S.cur = 'all'; H.save(S); push(true); return skipped;
+  }
+  async function flush() {
+    clearTimeout(timer); if (busy || loading || !team || !sb || !user || !dirty.size) return; busy = true; const t = team.id, sent = [...dirty].slice(0, 400).map(k => [k, base.get(k) ?? null]);
+    try {
+      for (const kind of KINDS) { const up = sent.filter(([k, v]) => v && row(k)[0] === kind).map(([k, v]) => ({ team: t, kind, id: row(k)[1], d: JSON.parse(v) })); if (up.length) await ok(sb.from('items').upsert(up, { onConflict: 'team,kind,id', ignoreDuplicates: kind === 'log' })); }
+      for (const kind of KINDS) { const del = sent.filter(([k, v]) => !v && row(k)[0] === kind).map(([k]) => row(k)[1]); for (let i = 0; i < del.length; i += 100) await ok(sb.from('items').delete().eq('team', t).eq('kind', kind).in('id', del.slice(i, i + 100))); }
+      if (team?.id === t) sent.forEach(([k, v]) => { if ((base.get(k) ?? null) === v) mark(k, false); }); wait = 1500; net(false);
+    } catch (e) {
+      if (team?.id === t) { if (/^(22|23|42)/.test(e.code || '')) { sent.forEach(([k]) => mark(k, false)); toast(L('Ese cambio no se pudo guardar. Dejamos lo que tiene el equipo.', 'That change could not be saved. We kept what the team has.')); undoStack = []; setTimeout(pull); } else { fail(e); timer = setTimeout(flush, wait); wait = Math.min(wait * 2, 30000); } }
+    } finally { busy = false; } if (dirty.size && !off) flush();
+  }
+  const net = v => { off = v; $('#net').hidden = !v; }, fail = () => net(true);
+  addEventListener('online', () => { if (team) { wait = 1500; pull(); } }); addEventListener('offline', () => team && net(true));
+
+  /* ---- Canal en vivo del equipo: cambios y quién está ---- */
+  async function live() {
+    if (ch) { sb.removeChannel(ch); ch = null; } const t = team.id; await sb.realtime.setAuth(); if (team?.id !== t) return; const c = ch = sb.channel('team:' + t, { config: { private: true, presence: { key: TAB } } });
+    ['INSERT', 'UPDATE', 'DELETE'].forEach(e => c.on('broadcast', { event: e }, m => ch === c && take(m.payload)));
+    c.on('presence', { event: 'sync' }, () => { if (ch !== c) return; const n = here.join(); here = Object.values(c.presenceState()).flat().map(p => p.person).sort(); if (here.join() === n) return; shell(); if (ui.view === 'act' && !$('#saytxt')?.value) draw(); });
+    c.subscribe(s => { if (ch !== c) return; if (s === 'SUBSCRIBED') { c.track({ person: team.me }); pull(); } else if (s === 'CHANNEL_ERROR' || s === 'TIMED_OUT') net(true); });
+  }
+  /* Entrar a un equipo: primero lo último que se vio acá, después lo del servidor */
+  function enter(t) {
+    if (t.members && user) set(t); else team = t; H.use('hermes:t:' + team.id); S = H.read() || { ...H.blank(), people: [{ id: team.me, name: '…' }] }; S.me = team.me; S.sample = false; undoStack = []; ui.who = null; here = []; queue = []; $('#toasts').innerHTML = ''; base = index(S); raw = new Map([...base].map(([k, v]) => [k, JSON.parse(v)])); try { dirty = new Set(Object.keys(JSON.parse(ls.get(pk())) || {})); } catch { dirty = new Set(); }
+    if (sb && user) { draw({ fresh: true }); return live(); }
+  }
+  function leave(signed, say) {
+    if (!team) return; if (ch) { sb?.removeChannel(ch); ch = null; } ls.put('hermes:t:' + team.id, null); ls.put(pk(), null); ls.put('hermes:team', null); team = null; here = []; dirty = new Set(); H.use(); S = H.read() || H.sample(); undoStack = []; ui.who = null; net(false); if (dlg.open) closeDlg(); draw({ fresh: true }); hello(); if (say || signed) toast(say || L('Saliste de tu cuenta.', 'You signed out.'));
+  }
+  /* Al abrir: si había un equipo elegido, se muestra enseguida y se conecta */
+  function boot() { let t = null; try { t = JSON.parse(ls.get('hermes:team')); } catch { } if (t?.id && t.me) { enter(t); return true; } }
+  async function start() {
+    if (!team && !/access_token|error_description/.test(location.hash)) return;
+    try { await client(); if (!team) return; if (!user) { net(false); return openAccount(L('Volvé a entrar para ver a tu equipo.', 'Sign in again to see your team.')); } const t = (await teams()).find(x => x.id === team.id); if (!t) return leave(false, L('Ya no sos parte de ese equipo.', 'You are no longer part of that team.')); set(t); S.me = team.me; live(); } catch (e) { fail(e); setTimeout(start, 8000); }
+  }
+  return { boot, start, client, teams, enter, leave, push, revert, roster, ok, get sb() { return sb; }, get user() { return user; }, get team() { return team; }, get here() { return here; }, get pending() { return dirty.size; } };
+})();
+
+/* ---- Pantallas: entrar, crear equipo, sumarse ---- */
+const invited = () => ls.get('hermes:inv'), inviteUrl = () => location.origin + location.pathname + '#sumarme=' + Cloud.team.invite;
+const oops = e => ({
+  invalid_credentials: L('El mail o la contraseña no coinciden.', 'The email or password does not match.'), user_already_exists: L('Ese mail ya tiene cuenta. Tocá "Ya tengo cuenta".', 'That email already has an account. Tap "I have an account".'), email_exists: L('Ese mail ya tiene cuenta. Tocá "Ya tengo cuenta".', 'That email already has an account. Tap "I have an account".'),
+  email_not_confirmed: L('Falta confirmar tu mail: abrí el enlace que te mandamos.', 'Your email is not confirmed yet: open the link we sent you.'), email_address_not_authorized: L('Todavía no podemos mandar mails a esa dirección. Avisale a quien administra Hermes.', 'We cannot send email to that address yet. Tell whoever runs Hermes.'), over_email_send_rate_limit: L('Se mandaron muchos mails seguidos. Probá en una hora.', 'Too many emails were sent. Try again in an hour.'),
+  weak_password: L('Elegí una contraseña más larga o menos común.', 'Choose a longer or less common password.'), email_address_invalid: L('Revisá el mail: no parece válido.', 'Check the email: it does not look valid.'), validation_failed: L('Revisá el mail: no parece válido.', 'Check the email: it does not look valid.'), same_password: L('Esa ya es tu contraseña.', 'That is already your password.')
+}[e?.code] || (/bad_invite/.test(e?.message) ? L('Ese enlace ya no sirve. Pedí uno nuevo.', 'That link no longer works. Ask for a new one.') : /taken|duplicate/.test(e?.message) ? L('Esa persona ya entró con otra cuenta. Elegí otra o escribí tu nombre.', 'That person already joined with another account. Choose another or write your name.') : /too_many/.test(e?.message) ? L('Llegaste al máximo permitido.', 'You reached the limit.') : L('No pudimos conectarnos. Revisá internet y probá de nuevo.', 'We could not connect. Check your internet and try again.')));
+/* Un formulario que espera al servidor: bloquea el botón y muestra el error en palabras */
+const send = (q, fn) => { $(q).onsubmit = async e => { e.preventDefault(); const b = $('button.go', e.target), er = $('.err', e.target); er.textContent = ''; b.disabled = true; try { const m = await fn(); if (m) er.textContent = m; } catch (x) { er.textContent = oops(x); } if (b.isConnected) b.disabled = false; }; };
+const wip = t => openDlg('acc', `${head(t)}<p class="nil">${L('Un momento…', 'One moment…')}</p>`);
+
+async function openAccount(why) {
+  wip(L('Trabajar en equipo', 'Work as a team')); let l; try { await Cloud.client(); if (!Cloud.user) return openLogin(!why, why); if (invited()) return openJoin(); l = await Cloud.teams(); } catch (e) { $('#dlg-in .nil').textContent = oops(e); return; }
+  if (!l.length) return openNewTeam();
+  openDlg('acc', `${head(L('Tus equipos', 'Your teams'))}<ul class="teams">${l.map(t => `<li><button type="button" class="btn" data-t="${esc(t.id)}"><b>${esc(t.name)}</b><small>${Cloud.team?.id === t.id ? L('Abierto ahora', 'Open now') : L(t.members.length === 1 ? '1 persona' : t.members.length + ' personas', t.members.length === 1 ? '1 person' : t.members.length + ' people')}</small></button></li>`).join('')}<li><button type="button" class="btn" data-t=""><b>${L('Lo mío, sin equipo', 'My own, no team')}</b><small>${Cloud.team ? L('Solo en este navegador', 'Only in this browser') : L('Abierto ahora', 'Open now')}</small></button></li></ul><footer><button type="button" class="btn" id="tnew">${L('Crear otro equipo', 'Create another team')}</button><button type="button" class="btn" id="tout">${L('Salir de la cuenta', 'Sign out')}</button></footer><p class="who">${esc(Cloud.user.email)}</p>`);
+  $$('[data-t]', dlg).forEach(b => { b.onclick = () => { const t = l.find(x => x.id === b.dataset.t); if (Cloud.pending && Cloud.team?.id !== t?.id && !lose()) return; closeDlg(); if (t?.id === Cloud.team?.id) return; Cloud.leave(false, t ? ' ' : L('Estás en lo tuyo.', 'You are in your own space.')); if (t) { $('#toasts').innerHTML = ''; Cloud.enter(t); } }; });
+  $('#tnew').onclick = openNewTeam; $('#tout').onclick = async () => { if (Cloud.pending && !lose()) return; closeDlg(); await Cloud.sb.auth.signOut({ scope: 'local' }); };
+}
+const lose = () => confirm(L('Hay cambios que todavía no se mandaron al equipo. Si seguís, se pierden.', 'Some changes have not reached the team yet. If you continue, they are lost.'));
+function openLogin(isNew, why) {
+  openDlg('acc', `<form id="lf">${head(isNew ? L('Creá tu cuenta', 'Create your account') : L('Entrá a tu cuenta', 'Sign in'))}<p class="lead">${why ? esc(why) : invited() ? L('Te invitaron a un equipo. Con tu cuenta entrás desde cualquier computadora o celular.', 'You were invited to a team. Your account works on any computer or phone.') : L('Con una cuenta, cada uno entra desde su computadora o celular y ve los cambios al instante.', 'With an account, everyone works from their own computer or phone and sees changes right away.')}</p>${field(L('Mail', 'Email'), '<input id="lm" type="email" autocomplete="email" required maxlength="200">')}${field(L('Contraseña', 'Password'), `<input id="lp" type="password" autocomplete="${isNew ? 'new-password' : 'current-password'}" required minlength="8">`)}${isNew ? `<p class="hint">${L('8 letras o números, como mínimo.', 'At least 8 letters or numbers.')}</p>` : ''}<p class="err" role="alert"></p><footer><button class="btn go">${isNew ? L('Crear mi cuenta', 'Create my account') : L('Entrar', 'Sign in')}</button><button type="button" class="btn" id="lx">${isNew ? L('Ya tengo cuenta', 'I have an account') : L('Crear una cuenta', 'Create an account')}</button></footer>${isNew ? '' : `<button type="button" class="lk" id="lr">${L('Olvidé mi contraseña', 'I forgot my password')}</button>`}</form>`);
+  $('#lm').focus(); $('#lx').onclick = () => { const m = $('#lm').value; openLogin(!isNew); $('#lm').value = m; }; const back = { emailRedirectTo: location.origin + location.pathname };
+  send('#lf', async () => { const email = $('#lm').value.trim(), password = $('#lp').value, sb = await Cloud.client(); if (!isNew) { await Cloud.ok(sb.auth.signInWithPassword({ email, password })); return after(); } const r = await Cloud.ok(sb.auth.signUp({ email, password, options: back })); if (r.session) return after(); if (r.user && !r.user.identities?.length) return oops({ code: 'user_already_exists' }); mail(email); });
+  if ($('#lr')) $('#lr').onclick = async () => { const m = $('#lm').value.trim(), er = $('.err', dlg); if (!m) { er.textContent = L('Escribí tu mail y tocá de nuevo.', 'Write your email and tap again.'); return $('#lm').focus(); } try { await Cloud.ok(Cloud.sb.auth.resetPasswordForEmail(m, { redirectTo: back.emailRedirectTo })); mail(m, true); } catch (e) { er.textContent = oops(e); } };
+}
+const after = async () => { await Cloud.client(); if (Cloud.team) { closeDlg(); Cloud.start(); } else openAccount(); };
+const mail = (m, pass) => { openDlg('acc', `${head(L('Mirá tu mail', 'Check your email'))}<p class="lead">${L(`Le mandamos un enlace a <b>${esc(m)}</b>. ${pass ? 'Abrilo para elegir una contraseña nueva.' : 'Abrilo para confirmar tu cuenta y después entrá acá.'}`, `We sent a link to <b>${esc(m)}</b>. ${pass ? 'Open it to choose a new password.' : 'Open it to confirm your account, then sign in here.'}`)}</p><footer><button type="button" class="btn go" id="mk">${L('Entrar', 'Sign in')}</button></footer>`); $('#mk').onclick = () => { openLogin(false); $('#lm').value = m; $('#lp').focus(); }; };
+function openPass() { openDlg('acc', `<form id="wf">${head(L('Contraseña nueva', 'New password'))}${field(L('Contraseña', 'Password'), '<input id="wp" type="password" autocomplete="new-password" required minlength="8">')}<p class="err" role="alert"></p><footer><button class="btn go">${L('Guardar', 'Save')}</button></footer></form>`); send('#wf', async () => { await Cloud.ok(Cloud.sb.auth.updateUser({ password: $('#wp').value })); toast(L('Contraseña cambiada.', 'Password changed.')); after(); }); }
+function openNewTeam() {
+  const s = Cloud.team ? null : S, has = s && !s.sample && s.projects.length, my = s && !s.sample ? s.people.find(p => p.id === s.me)?.name : '';
+  openDlg('acc', `<form id="gf">${head(L('Creá tu equipo', 'Create your team'))}${field(L('Cómo se llama el equipo', 'Team name'), '<input id="gn" maxlength="80" required autocomplete="organization">')}${field(L('Tu nombre', 'Your name'), `<input id="gm" maxlength="60" required autocomplete="name" value="${esc(my === L('Yo', 'Me') ? '' : my)}">`)}${has ? `<label class="sw"><input type="checkbox" id="gs" checked><i></i>${L('Llevar lo que ya cargué', 'Bring what I already have')}</label>` : ''}<p class="err" role="alert"></p><footer><button class="btn go">${L('Crear equipo', 'Create team')}</button></footer></form>`);
+  $('#gn').focus(); send('#gf', async () => {
+    const name = $('#gn').value.trim(), who = $('#gm').value.trim(); if (!name || !who) return L('Completá los dos nombres.', 'Fill in both names.'); let me = H.id(), seed = [];
+    /* "me" es igual en todos los navegadores: al subir se cambia por uno propio */
+    if (has && $('#gs').checked) { const c = H.clean(JSON.parse(JSON.stringify(s))), old = c.me; if (old !== 'me') me = old; c.people.forEach(p => { if (p.id === old) { p.id = me; p.name = who; } }); c.tasks.forEach(t => { if (t.who === old) t.who = me; }); c.log.forEach(g => { if (g.who === old) g.who = me; }); seed = KINDS.flatMap(k => c[k].map(d => ({ kind: k, id: d.id, d }))); }
+    const id = await Cloud.ok(Cloud.sb.rpc('create_team', { team_name: name, person_id: me, person_name: who, seed })); const t = (await Cloud.teams()).find(x => x.id === id); if (Cloud.team) { Cloud.leave(false, ' '); $('#toasts').innerHTML = ''; } Cloud.enter(t); openTeam(); toast(L('Equipo creado. Mandales el enlace para que entren.', 'Team created. Send them the link so they can join.'));
+  });
+}
+async function openJoin() {
+  wip(L('Sumarte al equipo', 'Join the team')); let i; try { i = await Cloud.ok(Cloud.sb.rpc('invite_info', { token: invited() })); } catch (e) { $('#dlg-in .nil').textContent = oops(e); return; }
+  const into = async id => { ls.put('hermes:inv', null); const t = (await Cloud.teams()).find(x => x.id === id); if (Cloud.team) { Cloud.leave(false, ' '); $('#toasts').innerHTML = ''; } closeDlg(); Cloud.enter(t); toast(L(`Estás en ${t.name}.`, `You are in ${t.name}.`)); };
+  if (!i) { ls.put('hermes:inv', null); $('#dlg-in .nil').textContent = oops({ message: 'bad_invite' }); return; } if (i.mine) return into(i.team);
+  openDlg('acc', `<form id="jf">${head(L(`Sumate a ${esc(i.name)}`, `Join ${esc(i.name)}`))}${i.people.length ? `<fieldset class="pickme"><legend>${L('¿Quién sos?', 'Who are you?')}</legend>${i.people.map(p => `<label><input type="radio" name="jp" value="${esc(p.id)}"><span>${esc(p.name)}</span></label>`).join('')}<label><input type="radio" name="jp" value="" checked><span>${L('No estoy en la lista', 'I am not on the list')}</span></label></fieldset>` : ''}<div id="jnw">${field(L('Tu nombre', 'Your name'), '<input id="jn" maxlength="60" autocomplete="name">')}</div><p class="err" role="alert"></p><footer><button class="btn go">${L('Entrar al equipo', 'Join the team')}</button></footer></form>`);
+  $$('[name=jp]', dlg).forEach(r => { r.onchange = () => { $('#jnw').hidden = !!$('[name=jp]:checked', dlg).value; }; });
+  send('#jf', async () => { const p = $('[name=jp]:checked', dlg)?.value, n = p ? i.people.find(x => x.id === p).name : $('#jn').value.trim(); if (!n) return L('Escribí tu nombre.', 'Write your name.'); await into(await Cloud.ok(Cloud.sb.rpc('join_team', { token: invited(), person_id: p || H.id(), person_name: n }))); });
+}
+/* La parte del equipo que solo existe con cuenta: enlace, integrantes, salir */
+const teamCloud = () => { const t = Cloud.team; return t ? `<section><h3>${L('Invitar', 'Invite')}</h3><p class="hint">${L('Quien abra este enlace crea su cuenta y entra al equipo.', 'Anyone who opens this link creates an account and joins the team.')}</p><div class="copy"><input id="iv" readonly value="${esc(inviteUrl())}" aria-label="${L('Enlace de invitación', 'Invite link')}"><button type="button" class="btn go" id="ivc">${L('Copiar', 'Copy')}</button></div>${t.owner ? `<button type="button" class="lk" id="ivn">${L('Cambiar el enlace', 'Change the link')}</button>` : ''}</section><footer><button type="button" class="btn" data-act="account">${L('Mis equipos', 'My teams')}</button><button type="button" class="btn bad" id="tbye">${t.owner ? L('Borrar el equipo', 'Delete the team') : L('Salir del equipo', 'Leave the team')}</button></footer>` : `<section><h3>${L('Que entre cada uno desde su computadora', 'Let everyone work from their own computer')}</h3><p class="hint">${L('Creá una cuenta y mandales un enlace. Los cambios les llegan al instante.', 'Create an account and send them a link. Changes reach them right away.')}</p><button type="button" class="btn go" data-act="account">${L('Trabajar en equipo', 'Work as a team')}</button></section>`; };
+const teamWire = () => {
+  const t = Cloud.team; if (!t) return; const no = e => toast(oops(e));
+  $('#ivc').onclick = async () => { try { await navigator.clipboard.writeText($('#iv').value); toast(L('Enlace copiado.', 'Link copied.')); } catch { $('#iv').select(); toast(L('Copialo con Ctrl+C.', 'Copy it with Ctrl+C.')); } }; $('#iv').onfocus = e => e.target.select();
+  if ($('#ivn')) $('#ivn').onclick = async () => { try { await Cloud.ok(Cloud.sb.rpc('new_invite', { t: t.id })); await Cloud.roster(); openTeam(); toast(L('Enlace nuevo. El anterior ya no sirve.', 'New link. The old one no longer works.')); } catch (e) { no(e); } };
+  $('#tbye').onclick = async () => { if (!confirm(t.owner ? L(`Se borra ${t.name} para todos, con sus tareas. No se puede deshacer.`, `${t.name} is deleted for everyone, with its tasks. This cannot be undone.`) : L(`Vas a salir de ${t.name}.`, `You are leaving ${t.name}.`))) return; try { await Cloud.ok(t.owner ? Cloud.sb.from('teams').delete().eq('id', t.id) : Cloud.sb.from('members').delete().eq('team', t.id).eq('user_id', Cloud.user.id)); Cloud.leave(false, t.owner ? L('Equipo borrado.', 'Team deleted.') : L('Saliste del equipo.', 'You left the team.')); } catch (e) { no(e); } };
+};
