@@ -1,6 +1,6 @@
 # Hermes
 
-Productividad para equipos: tablero, calendario, Gantt, estadísticas y actividad. Hermana de [Aeronym](https://manu-alz.github.io/Aeronym/), pero independiente.
+Organización para equipos: tareas, chat, notas en vivo, reuniones, calendario, Gantt y estadísticas. Hermana de [Aeronym](https://manu-alz.github.io/Aeronym/), pero independiente.
 
 HTML, CSS y JavaScript sin instalación ni compilación. Se sube tal cual a GitHub Pages. Para probarlo en la computadora hace falta un servidor local que acepte direcciones sin `.html`: los enlaces van a `app/` y a `guia`. Las cuentas y los equipos usan Supabase.
 
@@ -20,9 +20,14 @@ HTML, CSS y JavaScript sin instalación ni compilación. Se sube tal cual a GitH
 | `app/list.js` | El tablero en forma de lista, con los cambios en grupo |
 | `app/find.js` | El buscador (`Ctrl+K`), los ajustes, el archivo de proyectos, la copia de un proyecto y las fechas para el calendario |
 | `app/more.css` | Estilos de todo lo anterior |
+| `app/chat.js`, `app/chat.css` | El chat: todo el equipo, uno por proyecto y de a dos. `Api` es lo único que habla con la base para chat y notas |
+| `app/notes.js`, `app/notes.css` | Las notas en vivo. El editor es Quill, que se baja al abrir la primera nota |
+| `app/meet.js`, `app/meet.css` | Reuniones, ausencias, estado de cada persona y la vista Equipo |
+| `app/demo.js` | La prueba sin cuenta (`app/#probar`): la app de verdad con un equipo de ejemplo que vive en la memoria. Cambia `Api` por una de mentira y mueve a los compañeros |
 | `app/task.js`, `app/task.css` | La ficha de una tarea, con su propio calendario para las fechas |
 | `app/cloud.js` | La entrada (`gate`), cuentas, equipos, invitaciones y cambios en vivo |
 | `supabase/01_equipos.sql` | Tablas y permisos, tal como están en el proyecto `hermes` de Supabase |
+| `supabase/03_chat_y_notas.sql` | Mensajes, lecturas, notas y sus versiones, con sus permisos |
 | `supabase/02_suscripcion.sql` | Quién tiene la suscripción al día. Sin suscripción, el equipo puede ver y bajar, pero no cambiar |
 | `supabase/functions/plan/` | Habla con Polar, que cobra. Se publica en Supabase como la función `plan`, con `verify_jwt` apagado porque controla la cuenta por su lado |
 
@@ -31,6 +36,10 @@ HTML, CSS y JavaScript sin instalación ni compilación. Se sube tal cual a GitH
 - **Hace falta una cuenta.** Sin entrar, la app no se ve. Los datos van a Supabase y en el navegador queda la última copia, para abrir rápido y seguir sin conexión. A quien usaba Hermes antes sin cuenta se le ofrece subir lo que tenía al crear su equipo.
 - **Muestra de la página:** las tareas de las cinco vistas están en `TS` (`page.js`), con días contados desde el lunes pasado, así siempre está al día. En el celular se ven las primeras ocho.
 - **Cómo se comparte:** cada tarea, proyecto, persona o movimiento es una fila de `items`. Se manda solo lo que cambió; si dos personas tocan la misma tarea a la vez, queda lo último que llegó. "Deshacer" vuelve atrás solo lo propio.
+- **Chat:** el servidor firma cada mensaje con la cuenta que lo manda; nadie puede escribir en nombre de otro. Las charlas de a dos solo les llegan a esas dos personas. Cada persona puede mandar hasta 20 mensajes cada 10 segundos.
+- **Notas en vivo:** cada cambio se manda sobre la última versión que se conoce. Si otra persona se adelantó, el servidor devuelve lo que falta, se acomoda lo propio encima y se manda de nuevo. Si se corta internet, lo escrito queda en el dispositivo y sale cuando vuelve. Se guarda una versión cada 10 minutos de trabajo.
+- **Reuniones y ausencias:** las reuniones son filas de `items` (tipo `events`) y las ausencias van en cada persona. El aviso sale 10 minutos antes y solo con Hermes abierto.
+- **Límites de Supabase gratis:** 200 personas conectadas a la vez y 2 millones de mensajes en vivo por mes, sumando todos los equipos. Los cursores de las notas y el «está escribiendo» también cuentan.
 - **Permisos:** cada equipo ve únicamente lo suyo. Se entra con el enlace de invitación, que cambia solo cuando alguien sale. La clave de `app/cloud.js` es pública a propósito: lo que protege son los permisos del SQL.
 - **Logo:** está en `shared/logo.js`. La carga anima cada pieza de `mark` (una por cada `Z`) y cada letra de `letters`. También está copiado en el ícono de las dos `index.html`.
 - **Idiomas:** español e inglés, según el navegador. En el HTML, el inglés va en `data-en`; en el código, `L('español', 'inglés')`.
@@ -41,7 +50,7 @@ HTML, CSS y JavaScript sin instalación ni compilación. Se sube tal cual a GitH
 - **Novedades:** lo que hizo otra persona y le toca a uno (`forMe()`, `app/today.js`). Qué está visto se guarda en cada dispositivo. Los avisos del sistema solo llegan con Hermes abierto en otra ventana.
 - **Enlace a una tarea:** `app/#tarea=…`. Solo lo abre alguien del equipo.
 - **Cómo se ve la app:** el trabajo pasa sobre una placa neutra, como la de la portada. En la computadora los proyectos están en la barra de la izquierda, con las plumas del logo que se llenan según lo hecho; en el celular se eligen en el desplegable de arriba. El naranja queda para lo que está en curso, lo urgente y el día de hoy; el rosa, solo para lo atrasado.
-- **Teclas en la app:** `N` tarea nueva, `/` buscar, `Ctrl+K` buscar en todo, `1` a `6` cambiar de vista, `Ctrl+Z` deshacer, `?` abrir la guía. En el Gantt, las flechas mueven la barra elegida.
+- **Teclas en la app:** `N` tarea nueva, `/` buscar, `Ctrl+K` buscar en todo, `1` a `9` cambiar de vista, `Ctrl+Z` deshacer, `?` abrir la guía. En el Gantt, las flechas mueven la barra elegida.
 
 ## Antes de invitar gente (panel de Supabase, proyecto `hermes`)
 

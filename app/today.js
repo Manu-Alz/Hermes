@@ -22,7 +22,7 @@ const quickTask = (txt, x = {}) => { const o = words(txt), t = mk(o.title, { ...
 
 /* ---- Novedades: lo que hizo otra persona y me toca ---- */
 const called = (g, p = person(S.me)) => !!p && String(g.b).toLowerCase().includes('@' + p.name.toLowerCase());
-const forMe = g => g.who !== S.me && (g.k === 'msg' || (g.k === 'com' && called(g)) || (/^(st|date|who|com)$/.test(g.k) && task(g.id2)?.who === S.me));
+const forMe = g => g.who !== S.me && (g.k === 'msg' || (g.k === 'com' && called(g)) || (g.k === 'meet' && S.events.find(x => x.id === g.id2)?.who.includes(S.me)) || (/^(st|date|who|com)$/.test(g.k) && task(g.id2)?.who === S.me));
 const seenKey = () => 'hermes:seen:' + (Cloud.team?.id || ''), seenAt = () => { const v = +ls.get(seenKey()); if (v) return v; ls.put(seenKey(), Date.now()); return Date.now(); };
 const unread = () => { const a = seenAt(); return S.log.filter(g => g.at > a && forMe(g)).length; };
 /* Lo ajeno que me toca se avisa. Con la ventana tapada y permiso dado, también por el sistema */
@@ -41,7 +41,7 @@ VIEWS.mine = {
     const free = l.length ? [] : shown({ all: 1 }).filter(t => !t.who && t.st !== 'done' && t.st !== 'idea').slice(0, 4), sec = (n, q, c = '') => q.length ? `<section class="${c}"><h2>${n}<span>${q.length}</span></h2><ul>${q.map(tk).join('')}</ul></section>` : '';
     const news = S.log.filter(forMe).slice(0, 14), first = this.first();
     return headBar(`<span class="mon">${D.long(T)}</span>`, '', false) + `<div class="mine"><div class="mday"><form class="qk" id="qk"><button aria-label="${L('Agregar', 'Add')}">${ic('plus')}</button><input id="qkt" maxlength="200" data-focus="qk" autocomplete="off" placeholder="${L('Anotar algo para mí', 'Add something for me')}" aria-label="${L('Anotar algo para mí', 'Add something for me')}" aria-describedby="qkh">${S.cur === 'all' && openPj().length > 1 ? pick('qkp', L('Proyecto', 'Project'), `<span>${esc(project(this.into())?.name)}</span>${ic('open')}`, openPj().map(p => `<option value="${esc(p.id)}"${p.id === this.into() ? ' selected' : ''}>${esc(p.name)}</option>`).join(''), 'qp') : ''}<p id="qkh" aria-live="polite">${this.hint()}</p></form>
-      ${G.map(g => sec(...g)).join('')}
+      ${myMeets()}${G.map(g => sec(...g)).join('')}
       ${l.length ? '' : `<div class="calm"><h2>${did ? L('Terminaste todo lo tuyo.', 'You finished everything of yours.') : L('No tenés nada pendiente.', 'You have nothing pending.')}</h2><p>${free.length ? L('Estas todavía no son de nadie. Tomá la que quieras.', 'Nobody has these yet. Take any you like.') : L('Lo que te asignen o anotes acá arriba va a aparecer en esta pantalla.', 'Whatever you are assigned or add above will show up here.')}</p></div>`}
       ${free.length ? `<section><ul>${free.map(t => `<li class="tk"><span class="tick">${glyph(t.st)}</span><button type="button" class="tko" data-open="${esc(t.id)}"><b>${esc(t.title)}</b><small>${esc(project(t.p)?.name)}</small></button><button type="button" class="btn sm" data-mineit="${esc(t.id)}">${L('La hago yo', 'I will do it')}</button></li>`).join('')}</ul></section>` : ''}
       ${more.length ? this.rest ? sec(L('Más adelante', 'Later on'), more) : `<button type="button" class="lk" data-rest>${L(`Ver ${more.length} más adelante`, `See ${more.length} later on`)}</button>` : ''}

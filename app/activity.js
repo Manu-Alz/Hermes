@@ -8,6 +8,7 @@ const told = (g, inside) => {
     case 'who': return g.b ? L(`le pasó ${t} a ${b(g.b)}`, `assigned ${t} to ${b(g.b)}`) : L(`dejó ${t} sin responsable`, `unassigned ${t}`);
     case 'com': return L(`comentó en ${t}`, `commented on ${t}`) + `<q>${rich(g.b)}</q>`;
     case 'msg': return L('avisó', 'posted') + `<q>${rich(g.b)}</q>`;
+    case 'meet': return L(`armó la reunión ${b(g.t)}`, `set up the meeting ${b(g.t)}`) + (g.a ? L(` para el ${b(D.short(D.of(new Date(g.a))) + ', ' + clock(g.a))}`, ` for ${b(D.short(D.of(new Date(g.a))) + ', ' + clock(g.a))}`) : '');
     case 'del': return L(`borró ${b(g.t)}`, `deleted ${b(g.t)}`);
     case 'proj': return L(`creó el proyecto ${b(g.t)}`, `created the project ${b(g.t)}`) + (g.b ? L(` con ${+g.b} pasos`, ` with ${+g.b} steps`) : '');
     default: return L(`cambió ${t}`, `edited ${t}`);
@@ -20,7 +21,7 @@ VIEWS.act = {
   html() {
     const T = D.today(), l = S.log.filter(g => (S.cur === 'all' || !g.p || g.p === S.cur) && (!ui.who || g.who === ui.who) && (!ui.q || (g.t + ' ' + g.b).toLowerCase().includes(ui.q.toLowerCase()))).slice(0, 150); let day = null, h = '';
     l.forEach(g => { const d = D.of(new Date(g.at)); if (d !== day) { h += (day == null ? '' : '</ol>') + `<h2>${d === T ? L('Hoy', 'Today') : d === T - 1 ? L('Ayer', 'Yesterday') : D.long(d)}</h2><ol>`; day = d; } h += `<li class="${this.last && g.at > this.last ? 'in' : ''}">${av(g.who) || '<span class="av none">?</span>'}<div><p><b>${esc(person(g.who)?.name || L('Alguien', 'Someone'))}</b> ${line(g)}</p></div><time data-at="${g.at}">${ago(g.at)}</time></li>`; }); this.last = Date.now();
-    return headBar(L('Qué está pasando', 'What is happening')) + `<div class="act"><div class="feed"><form id="say" class="say">${av(S.me)}<input id="saytxt" maxlength="400" data-focus="say" placeholder="${L('Dejar un aviso para el equipo', 'Post an update for the team')}" aria-label="${L('Aviso para el equipo', 'Update for the team')}"><button class="btn sq" aria-label="${L('Publicar aviso', 'Post update')}">${ic('send')}</button></form>${h ? h + '</ol>' : `<p class="nil">${L('Todavía no pasó nada. Cada cambio va a aparecer acá.', 'Nothing yet. Every change will show up here.')}</p>`}</div>
+    return headBar(L('Qué está pasando', 'What is happening')) + `<div class="act"><div class="feed">${h ? h + '</ol>' : `<p class="nil">${L('Todavía no pasó nada. Cada cambio va a aparecer acá.', 'Nothing yet. Every change will show up here.')}</p>`}</div>
     <aside><h2>${L('Con Hermes abierto', 'Has Hermes open')}</h2><ul class="on">${online().map(i => `<li>${av(i)}<span>${esc(person(i).name)}${i === S.me ? ` <small>${L('vos', 'you')}</small>` : ''}</span></li>`).join('')}</ul><p>${L('Cada cambio le llega al instante a todo el equipo.', 'Every change reaches the whole team right away.')}</p><button class="btn" data-act="team">${L('Invitar', 'Invite')}</button></aside></div>`;
   }
 };

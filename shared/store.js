@@ -75,22 +75,23 @@ function plan(due, from = D.today(), STEPS = TPL.gen[1]) {
 }
 
 /* ---- Estado ---- */
-const blank = () => { const me = { id: 'me', name: L('Yo', 'Me') }; return { v: 1, me: me.id, cur: 'all', sample: false, people: [me], projects: [], tasks: [], log: [] }; };
+const blank = () => { const me = { id: 'me', name: L('Yo', 'Me') }; return { v: 1, me: me.id, cur: 'all', sample: false, people: [me], projects: [], tasks: [], events: [], log: [] }; };
 /* Una etiqueta se escribe siempre igual: en minúsculas y sin numeral */
 const tag = v => String(v ?? '').replace(/[#,]/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase().slice(0, 24);
 /* Lo que entra por un archivo se revisa campo por campo */
 function clean(o) {
   if (!o || !Array.isArray(o.tasks) || !Array.isArray(o.projects) || !Array.isArray(o.people)) return null;
-  const S = (v, n = 200) => String(v ?? '').slice(0, n), N = v => Number.isFinite(v) ? Math.round(v) : null, b = blank();
-  b.people = o.people.map(p => ({ id: S(p.id, 40), name: S(p.name, 60) || '?' })); if (!b.people.length) b.people = blank().people;
+  const S = (v, n = 200) => String(v ?? '').slice(0, n), N = v => Number.isFinite(v) ? Math.round(v) : null, A = v => Array.isArray(v) ? v : [], b = blank();
+  b.people = o.people.map(p => { const q = { id: S(p.id, 40), name: S(p.name, 60) || '?' }, away = A(p.away).map(w => ({ id: S(w?.id, 40), a: N(w?.a), b: N(w?.b), w: /^[vdto]$/.test(w?.w) ? w.w : 'o' })).filter(w => w.a != null && w.b >= w.a).slice(0, 30); if (away.length) q.away = away; if (p.say) { q.say = S(p.say, 80); q.sayd = N(p.sayd); } return q; }); if (!b.people.length) b.people = blank().people;
   b.projects = o.projects.map(p => ({ id: S(p.id, 40), name: S(p.name, 120) || '?', due: N(p.due), c: N(p.c) ?? D.today(), arc: !!p.arc })); const pj = new Set(b.projects.map(p => p.id)), pe = new Set(b.people.map(p => p.id));
   b.tasks = o.tasks.filter(t => t && pj.has(S(t.p, 40))).map(t => { let s = N(t.s), e = N(t.e); if (s == null || e == null) s = e = s ?? e; if (e < s) e = s; const st = ST.some(x => x.id === t.st) ? t.st : 'todo'; return { id: S(t.id, 40), p: S(t.p, 40), title: S(t.title) || '?', st, who: pe.has(t.who) ? t.who : null, s, e, dep: (Array.isArray(t.dep) ? t.dep : []).map(x => S(x, 40)), hot: !!t.hot, note: S(t.note, 4000), check: (Array.isArray(t.check) ? t.check : []).map(c => ({ t: S(c?.t), d: !!c?.d })), tags: [...new Set((Array.isArray(t.tags) ? t.tags : []).map(tag).filter(Boolean))].slice(0, 8), rep: /^(d|w|2w|m)$/.test(t.rep) ? t.rep : '', c: N(t.c) ?? D.today(), d: st === 'done' ? N(t.d) ?? D.today() : null }; });
+  b.events = A(o.events).filter(x => x && N(x.at)).map(x => { const who = [...new Set(A(x.who))].filter(i => pe.has(i)); return { id: S(x.id, 40), p: pj.has(x.p) ? x.p : '', title: S(x.title) || '?', at: N(x.at), len: Math.min(1440, Math.max(5, N(x.len) || 30)), who, no: A(x.no).filter(i => who.includes(i)), url: /^https?:\/\//i.test(x.url) ? S(x.url, 500) : '', note: S(x.note, 40), rep: /^(w|2w)$/.test(x.rep) ? x.rep : '', skip: A(x.skip).map(N).filter(v => v != null).slice(-60), c: N(x.c) ?? D.today() }; });
   b.log = (Array.isArray(o.log) ? o.log : []).slice(0, 400).map(g => ({ id: S(g.id, 40), at: Number(g.at) || Date.now(), who: S(g.who, 40), k: S(g.k, 10), id2: S(g.id2, 40), t: S(g.t), p: S(g.p, 40), a: typeof g.a === 'number' ? g.a : S(g.a, 400), b: typeof g.b === 'number' ? g.b : S(g.b, 1000) }));
   b.me = pe.has(o.me) ? o.me : b.people[0].id; b.cur = pj.has(o.cur) ? o.cur : 'all'; b.sample = !!o.sample; return b;
 }
 let KEY = HOME; const use = k => { KEY = k || HOME; };             // con equipo, cada uno guarda su última copia aparte
 const read = () => { try { return clean(JSON.parse(get(KEY))); } catch { return null; } };
-const save = s => put(KEY, JSON.stringify(s));
+const save = s => KEY === 'demo' || put(KEY, JSON.stringify(s));   // la prueba sin cuenta no deja nada guardado
 
 window.H = { use, get KEY() { return KEY; }, lang, setLang, translate, D, ST, stName, glyph, id, esc, ini, cascade, reaches, plan, TPL, tag, blank, clean, read, save };
 })();

@@ -4,7 +4,7 @@ const ICON = { card: '<path d="M3.500 6.500h17v11h-17zM3.500 10.500h17M7 14.500h
 const ic = (n, c = 'ic') => `<svg class="${c}" viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`;
 let S = H.blank(), undoStack = [];
 const ui = { view: 'board', q: '', who: null, quick: 'all', month: 0, day: D.today(), zoom: 'w', tag: '', mode: 'cols', sort: { k: 'e', d: 1 }, sel: new Set(), old: false };
-const VIEWS = {};
+const VIEWS = {}, ACT0 = {};   // cada pantalla suma acá sus acciones
 const person = i => S.people.find(p => p.id === i), project = i => S.projects.find(p => p.id === i), task = i => S.tasks.find(t => t.id === i);
 const openPj = () => S.projects.filter(p => !p.arc), allTags = () => [...new Set(S.tasks.flatMap(t => t.tags))].sort((a, b) => a.localeCompare(b));
 const av = (i, t) => { const p = person(i); return p ? `<span class="av${i === S.me ? ' me' : ''}" title="${esc(p.name)}">${esc(ini(p.name))}</span>` : t ? '' : `<span class="av none" title="${L('Sin responsable', 'No one yet')}">?</span>`; };
@@ -50,14 +50,15 @@ const still = matchMedia('(prefers-reduced-motion: reduce)');
 function draw(o = {}) {
   const v = $('#view'), old = new Map(); if (o.flip && !still.matches) $$('[data-flip]', v).forEach(e => old.set(e.dataset.flip, e.getBoundingClientRect()));
   const keep = $$('[data-keep]').map(e => [e.dataset.keep, e.scrollLeft, e.scrollTop]), foc = document.activeElement?.dataset?.focus;
-  shell(); v.className = 'v-' + ui.view; v.innerHTML = VIEWS[ui.view].html(); VIEWS[ui.view].after?.(v, o);
+  shell(); if (!o.fresh && VIEWS[ui.view].keep?.()) return;   // el chat y las notas se actualizan solos: ahí se está escribiendo
+  v.className = 'v-' + ui.view; v.innerHTML = VIEWS[ui.view].html(); VIEWS[ui.view].after?.(v, o);
   if (!o.fresh) keep.forEach(([k, x, y]) => { const e = $(`[data-keep="${k}"]`); if (e) { e.scrollLeft = x; e.scrollTop = y; } });
   if (foc && !$('#dlg').open) $(`[data-focus="${CSS.escape(foc)}"]`, v)?.focus({ preventScroll: true });
   if (o.swap && !still.matches) $$(':scope>*', v).forEach(e => e.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 280, easing: 'cubic-bezier(.16,1,.3,1)' }));
   if (old.size) $$('[data-flip]', v).forEach(e => { const a = old.get(e.dataset.flip), b = e.getBoundingClientRect(); if (!a) return e.animate([{ opacity: 0, transform: 'translateY(6px)' }, {}], { duration: 260, easing: 'ease-out' }); const x = a.left - b.left, y = a.top - b.top; if (Math.abs(x) + Math.abs(y) > 2) e.animate([{ transform: `translate(${x}px,${y}px)` }, { transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.16,1,.3,1)' }); });
 }
-const TABS = [['mine', L('Mi día', 'My day')], ['board', L('Tablero', 'Board')], ['cal', L('Calendario', 'Calendar')], ['gantt', 'Gantt'], ['stats', L('Estadísticas', 'Stats')], ['act', L('Actividad', 'Activity')]];
-function go(v) { if (!VIEWS[v]) v = 'mine'; if (v !== ui.view) ui.sel.clear(); $('#view').scrollTop = 0; ui.view = v; history.replaceState(null, '', '#' + v); draw({ fresh: true, swap: true }); scrollTo(0, 0); }
+const TABS = [['mine', L('Mi día', 'My day')], ['chat', 'Chat'], ['notes', L('Notas', 'Notes')], ['board', L('Tablero', 'Board')], ['cal', L('Calendario', 'Calendar')], ['gantt', 'Gantt'], ['people', L('Equipo', 'Team')], ['stats', L('Estadísticas', 'Stats')], ['act', L('Actividad', 'Activity')]];
+function go(v) { if (!VIEWS[v]) v = 'mine'; if (v !== ui.view) { ui.sel.clear(); VIEWS[ui.view].leave?.(); document.body.classList.remove('deep'); if (/^(chat|notes|people)$/.test(v) || /^(chat|notes)$/.test(ui.view)) $('#q').value = ui.q = ''; } $('#view').scrollTop = 0; ui.view = v; history.replaceState(null, '', '#' + v); draw({ fresh: true, swap: true }); scrollTo(0, 0); }
 /* Fila de personas para filtrar, común a las vistas */
 const peopleBar = () => S.people.length < 2 ? '' : `<div class="ppl" role="group" aria-label="${L('Filtrar por persona', 'Filter by person')}">${S.people.map(p => `<button type="button" data-who="${esc(p.id)}" aria-pressed="${ui.who === p.id}" aria-label="${esc(p.name)}">${av(p.id)}</button>`).join('')}${ui.who ? `<span>${esc(person(ui.who)?.name)}</span>` : ''}</div>`;
 /* El filtro de etiquetas aparece recién cuando alguien usó una */

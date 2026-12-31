@@ -2,13 +2,13 @@
    Cada proyecto, tarea, persona o movimiento es una fila de "items": se manda solo lo que cambió y los demás lo reciben al instante.
    La clave de acá abajo es pública: lo que protege los datos son los permisos de supabase/01_equipos.sql. */
 const CLOUD = { url: 'https://zghanhhazufuiteduavw.supabase.co', key: 'sb_publishable_5g-t3M0WDRpN7GgPoNK7tg_GQ9p_bfg', lib: 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js', sri: 'sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p' };
-const ls = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, put: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch { } } };
-const KINDS = ['people', 'projects', 'tasks', 'log'];
+const ls = { mem: null, get: k => { if (ls.mem) return ls.mem.get(k) ?? null; try { return localStorage.getItem(k); } catch { return null; } }, put: (k, v) => { if (ls.mem) return void ls.mem.set(k, v == null ? null : String(v)); try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch { } } };
+const KINDS = ['people', 'projects', 'tasks', 'events', 'log'];
 const Cloud = (() => {
-  let sb = null, user = null, team = null, ch = null, raw = new Map(), base = new Map(), dirty = new Set(), queue = [], loading = false, busy = false, wait = 1500, timer = 0, paint = 0, here = [], off = false, out = false;
+  let sb = null, user = null, team = null, ch = null, dm = null, lv = null, raw = new Map(), base = new Map(), dirty = new Set(), queue = [], loading = false, busy = false, wait = 1500, timer = 0, paint = 0, here = [], off = false, out = false;
   const row = k => { const i = k.indexOf(':'); return [k.slice(0, i), k.slice(i + 1)]; }, pk = () => 'hermes:p:' + team.id;
   const index = s => { const m = new Map(); KINDS.forEach(k => s[k].forEach(d => m.set(k + ':' + d.id, JSON.stringify(d)))); return m; };
-  const mark = (k, on) => { on ? dirty.add(k) : dirty.delete(k); let p = {}; try { p = JSON.parse(ls.get(pk())) || {}; } catch { } on ? p[k] = 1 : delete p[k]; ls.put(pk(), JSON.stringify(p)); };   // lo que falta mandar sobrevive a cerrar la ventana
+  const mark = (k, on) => { if (team.demo) return; on ? dirty.add(k) : dirty.delete(k); let p = {}; try { p = JSON.parse(ls.get(pk())) || {}; } catch { } on ? p[k] = 1 : delete p[k]; ls.put(pk(), JSON.stringify(p)); };   // lo que falta mandar sobrevive a cerrar la ventana
 
   /* La librería se baja recién cuando hace falta */
   const lib = () => window.supabase ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement('script'); s.src = CLOUD.lib; s.integrity = CLOUD.sri; s.crossOrigin = 'anonymous'; s.onload = ok; s.onerror = () => { s.remove(); no(Object.assign(new Error('net'), { code: 'net' })); }; document.head.append(s); });
@@ -20,13 +20,14 @@ const Cloud = (() => {
   const teams = async () => { await client(); return user ? ok(sb.from('teams').select('id,name,invite,members(user_id,person,owner)').order('created_at')) : []; };
 
   /* ---- Armar el estado con lo del servidor más lo propio que todavía no salió ---- */
-  const build = () => { const o = { people: [], projects: [], tasks: [], log: [], me: team.me, cur: S.cur }; raw.forEach((d, k) => o[row(k)[0]].push(d)); o.log.sort((a, b) => b.at - a.at); o.people.sort((a, b) => String(a.name).localeCompare(b.name)); o.projects.sort((a, b) => a.c - b.c); o.tasks.sort((a, b) => a.c - b.c || (a.s ?? 1e9) - (b.s ?? 1e9) || (a.e ?? 1e9) - (b.e ?? 1e9) || (a.id < b.id ? -1 : 1)); S = H.clean(o); base = index(S); H.save(S); if (ui.who && !person(ui.who)) ui.who = null; if (S.cur !== 'all' && !project(S.cur)) S.cur = 'all'; };
+  const build = () => { const o = { people: [], projects: [], tasks: [], events: [], log: [], me: team.me, cur: S.cur }; raw.forEach((d, k) => o[row(k)[0]].push(d)); o.log.sort((a, b) => b.at - a.at); o.people.sort((a, b) => String(a.name).localeCompare(b.name)); o.projects.sort((a, b) => a.c - b.c); o.events.sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : 1)); o.tasks.sort((a, b) => a.c - b.c || (a.s ?? 1e9) - (b.s ?? 1e9) || (a.e ?? 1e9) - (b.e ?? 1e9) || (a.id < b.id ? -1 : 1)); S = H.clean(o); base = index(S); H.save(S); if (ui.who && !person(ui.who)) ui.who = null; if (S.cur !== 'all' && !project(S.cur)) S.cur = 'all'; };
   /* Redibuja sin pisar lo que se está escribiendo en una ventana abierta */
   const fresh = o => {
     build(); draw(o); if (!dlg.open) return; const i = dlg.dataset.id, a = document.activeElement;
-    if (dlgKind === 'task') { if (!task(i)) { closeDlg(); toast(L('Alguien borró esa tarea.', 'Someone deleted that task.')); } else if (!(dlg.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) openTask(i); } else if (dlgKind === 'team' && !dlg.contains(a?.closest('input,textarea'))) openTeam();
+    if (dlgKind === 'task') { if (!task(i)) { closeDlg(); toast(L('Alguien borró esa tarea.', 'Someone deleted that task.')); } else if (!(dlg.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) openTask(i); } else if (dlgKind === 'meet') meet(i) ? openMeet(i, { at: +dlg.dataset.at }) : closeDlg(); else if (dlgKind === 'team' && !dlg.contains(a?.closest('input,textarea'))) openTeam();
   }, repaint = () => { clearTimeout(paint); paint = setTimeout(() => dragging ? repaint() : fresh({ flip: true }), 50); };
   function take(m) {
+    if (/^(messages|reads|notes)$/.test(m.table)) { if (m.record?.team === team?.id) (m.table === 'notes' ? Notes : Chat).take(m); return; }   // el chat y las notas llevan su propia cuenta
     if (loading || dragging) { queue.push(m); if (!loading) setTimeout(drain, 300); return; } const r = m.record || m.old_record; if (!r || r.team !== team?.id) return;
     if (m.table === 'subs') return Plan.refresh(); if (m.table === 'members') { if (m.operation === 'DELETE' && r.user_id === user?.id) return leave(L('Ya no sos parte de ese equipo.', 'You are no longer part of that team.')); return roster(); }
     const k = r.kind + ':' + r.id; if (dirty.has(k)) return;
@@ -65,23 +66,29 @@ const Cloud = (() => {
     } finally { busy = false; } if (dirty.size && !off) flush();
   }
   const net = v => { off = v; $('#net').hidden = !v; }, fail = () => net(true);
-  addEventListener('online', () => { if (team) { wait = 1500; pull(); } }); addEventListener('offline', () => team && net(true));
+  addEventListener('online', () => { if (team && sb) { wait = 1500; pull(); } }); addEventListener('offline', () => team && !team.demo && net(true));
 
   /* ---- Canal en vivo del equipo: cambios y quién está ---- */
+  const hush = () => { [ch, dm, lv].forEach(c => c && sb?.removeChannel(c)); ch = dm = lv = null; };
   async function live() {
-    if (ch) { sb.removeChannel(ch); ch = null; } const t = team.id; await sb.realtime.setAuth(); if (team?.id !== t) return; const c = ch = sb.channel('team:' + t, { config: { private: true, presence: { key: TAB } } });
+    hush(); const t = team.id, u = user.id; await sb.realtime.setAuth(); if (team?.id !== t) return; const c = ch = sb.channel('team:' + t, { config: { private: true, presence: { key: TAB } } });
     ['INSERT', 'UPDATE', 'DELETE'].forEach(e => c.on('broadcast', { event: e }, m => ch === c && take(m.payload)));
-    c.on('presence', { event: 'sync' }, () => { if (ch !== c) return; const n = here.join(); here = Object.values(c.presenceState()).flat().map(p => p.person).sort(); if (here.join() === n) return; shell(); if (ui.view === 'act' && !$('#saytxt')?.value) draw(); });
-    c.subscribe(s => { if (ch !== c) return; if (s === 'SUBSCRIBED') { c.track({ person: team.me }); pull(); } else if (s === 'CHANNEL_ERROR' || s === 'TIMED_OUT') net(true); });
+    const talk = x => ['CHAT', 'NOTE'].forEach(e => x.on('broadcast', { event: e }, m => ch === c && take(m.payload))); talk(c);
+    c.on('presence', { event: 'sync' }, () => { if (ch !== c) return; const n = here.join(); here = Object.values(c.presenceState()).flat().map(p => p.person).sort(); if (here.join() === n) return; if (gated()) return; shell(); if (/^(act|people|chat)$/.test(ui.view)) draw(); });
+    c.subscribe(s => { if (ch !== c) return; if (s === 'SUBSCRIBED') { c.track({ person: team.me }); pull(); Chat.sync(); Notes.sync(); } else if (s === 'CHANNEL_ERROR' || s === 'TIMED_OUT') net(true); });
+    /* Lo de a dos llega por un canal propio, y el "está escribiendo" va de ventana a ventana, sin guardarse */
+    dm = sb.channel('user:' + u, { config: { private: true } }); talk(dm); dm.subscribe();
+    lv = sb.channel('live:' + t, { config: { private: true, broadcast: { self: false } } }); lv.on('broadcast', { event: 'live' }, m => { if (ch === c) hint(m.payload); }); lv.subscribe();
   }
+  const hint = p => { p?.k === 't' ? Chat.live(p) : Notes.live(p); }, cast = p => { if (lv?.state === 'joined') lv.send({ type: 'broadcast', event: 'live', payload: p }); };
   /* Entrar a un equipo: primero lo último que se vio acá, después lo del servidor */
   function enter(t) {
     if (t.members && user) set(t); else team = t; H.use('hermes:t:' + team.id); S = H.read() || { ...H.blank(), people: [{ id: team.me, name: '…' }] }; S.me = team.me; undoStack = []; ui.who = null; here = []; queue = []; $('#toasts').innerHTML = ''; base = index(S); raw = new Map([...base].map(([k, v]) => [k, JSON.parse(v)])); try { dirty = new Set(Object.keys(JSON.parse(ls.get(pk())) || {})); } catch { dirty = new Set(); }
-    Plan.use(team.id); gate(false); if (sb && user) { draw({ fresh: true }); live(); if (!Plan.apply()) Plan.refresh(); } else if (Plan.never()) { gate(true); wip(L('Entrando', 'Signing in')); }
+    Chat.use(); Notes.use(); Plan.use(team.id); gate(false); if (sb && user) { draw({ fresh: true }); live(); if (!Plan.apply()) Plan.refresh(); } else if (Plan.never()) { gate(true); wip(L('Entrando', 'Signing in')); }
   }
   /* drop: suelta el equipo de este navegador, para pasar a otro · leave: además vuelve a la entrada */
   function drop() {
-    if (!team) return; if (ch) { sb?.removeChannel(ch); ch = null; } ls.put('hermes:t:' + team.id, null); ls.put(pk(), null); ls.put('hermes:team', null); ls.put('hermes:bill:' + team.id, null); Plan.use(''); team = null; here = []; dirty = new Set(); H.use(); S = local(); undoStack = []; ui.who = null; net(false); $('#toasts').innerHTML = ''; if (dlg.open) closeDlg();
+    if (!team) return; hush(); ls.put('hermes:t:' + team.id, null); ls.put(pk(), null); ls.put('hermes:team', null); ls.put('hermes:bill:' + team.id, null); Plan.use(''); team = null; Chat.use(); Notes.use(); here = []; dirty = new Set(); H.use(); S = local(); undoStack = []; ui.who = null; net(false); $('#toasts').innerHTML = ''; if (dlg.open) closeDlg();
   }
   const leave = say => { drop(); gate(true); openAccount(say); }, again = () => { net(false); gate(true); openLogin(false, L('Volvé a entrar para ver a tu equipo.', 'Sign in again to see your team.')); };   // se venció la sesión: lo que faltaba mandar no se pierde
   /* Al abrir: si había un equipo elegido, se muestra enseguida y se conecta */
@@ -90,7 +97,9 @@ const Cloud = (() => {
     try { await client(); if (!team) return; if (!user) return again(); const t = (await teams()).find(x => x.id === team.id); if (!t) return leave(L('Ya no sos parte de ese equipo.', 'You are no longer part of that team.')); set(t); S.me = team.me; await Plan.load(); if (team?.id !== t.id) return; live(); Plan.refresh(); } catch (e) { fail(e); setTimeout(start, 8000); }
   }
   const signOut = async () => { out = true; await sb.auth.signOut({ scope: 'local' }); };
-  return { boot, start, client, teams, enter, drop, leave, signOut, push, revert, roster, ok, get sb() { return sb; }, get user() { return user; }, get team() { return team; }, get here() { return here; }, get pending() { return dirty.size; } };
+  /* La prueba sin cuenta: el mismo camino, con un equipo de mentira que no sale de esta ventana */
+  const demo = (t, s) => { ls.mem = new Map(); team = { ...t, demo: true }; H.use('demo'); S = H.clean(s); S.me = team.me; base = index(S); raw = new Map([...base].map(([k, v]) => [k, JSON.parse(v)])); dirty = new Set(); Chat.use(); Notes.use(); gate(false); }, seat = l => { here = l; shell(); };
+  return { boot, start, demo, seat, hint, cast, hear: take, client, teams, enter, drop, leave, signOut, push, revert, roster, ok, get sb() { return sb; }, get user() { return user; }, get team() { return team; }, get here() { return here; }, get pending() { return dirty.size; } };
 })();
 
 /* ---- Pantallas: entrar, crear equipo, sumarse ---- */
