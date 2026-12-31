@@ -121,3 +121,5 @@ section[id]{scroll-margin-top:100px}
 @media(max-width:374px){.acts{gap:8px}.acts .btn{padding:0 12px;font-size:14px}.head{gap:12px}.head .btn{padding:0 10px;font-size:13px}.lang{padding:0 8px}.clip{--p:3px;font-size:10px}.fk{padding-inline:3px}.fk em{gap:4px;padding:0 4px;font-size:10.5px;letter-spacing:-.02em}.fc .st{display:none}.fc{padding:0 8px!important;font-size:12px}.hbar{display:none}.win{grid-template-rows:auto minmax(0,1fr)}}
 @media(min-width:861px) and (max-width:1240px){.win{grid-template-columns:minmax(0,1.16fr) minmax(0,1fr)}.time{--tl:96px;--tr:16px}.trk .av{display:none}.trk>b{left:-76px}.clip{--p:7px;font-size:12px}.fc{padding:0 8px 0 12px}.fc b{gap:6px;letter-spacing:-.01em}.fk{padding-inline:5px}.fk em{gap:6px;padding:0 6px;font-size:12px}}
 .qa p a{color:var(--ink);text-decoration:underline;text-underline-offset:3px;text-decoration-color:rgb(255 255 255/.4)}
+
+.regret{margin-top:20px;font-size:15px;line-height:22px;color:var(--mute);text-wrap:pretty}.regret a{color:var(--ink);text-decoration:underline;text-underline-offset:3px;text-decoration-color:rgb(255 255 255/.4)}

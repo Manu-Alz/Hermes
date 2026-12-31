@@ -1,7 +1,7 @@
 // Suscripción de Hermes. Habla con Polar, que cobra, guarda la tarjeta y hace las facturas.
 //   POST /plan        lo que pide la app: empezar, confirmar, cancelar, seguir, cambiar, portal
 //   POST /plan/aviso  lo que avisa Polar cuando cambia una suscripción
-// La clave de Polar va en Supabase, Edge Functions, Secrets, con el nombre POLAR_TOKEN. Nunca en este archivo.
+// La clave de Polar está en Supabase, Edge Functions, Secrets, con el nombre Hermes (también sirve POLAR_TOKEN). Nunca en este archivo.
 const APP = "https://manu-alz.github.io/Hermes/app/index.html", SITIO = new URL(APP), VERSION = "2026-10";
 // Para probar en la computadora, solo con el modo de prueba de Polar
 const PRUEBA = ["127.0.0.1:8790", "localhost:8790"];
@@ -13,7 +13,7 @@ const PLANES: Record<string, { name: string; description: string; amount: number
 };
 const AVISOS = ["created", "updated", "active", "canceled", "uncanceled", "cycled", "revoked", "past_due"].map((x) => "subscription." + x);
 
-const env = (k: string) => Deno.env.get(k) || "", BASE = env("SUPABASE_URL");
+const env = (k: string) => Deno.env.get(k) || "", BASE = env("SUPABASE_URL"), TOKEN = () => (env("POLAR_TOKEN") || env("Hermes")).trim();
 const KEY = (() => { try { return JSON.parse(env("SUPABASE_SECRET_KEYS")).default; } catch { return ""; } })() || env("SUPABASE_SERVICE_ROLE_KEY");
 const CORS = { "access-control-allow-origin": "*", "access-control-allow-headers": "authorization, apikey, content-type, x-client-info", "access-control-allow-methods": "POST, OPTIONS" };
 const say = (x: unknown, status = 200) => new Response(JSON.stringify(x), { status, headers: { ...CORS, "content-type": "application/json" } });
@@ -27,7 +27,7 @@ async function db(fn: string, args: unknown): Promise<Any> {
   const t = await r.text(); return t ? JSON.parse(t) : null;
 }
 async function polar(modo: string, method: string, path: string, body?: unknown): Promise<Any> {
-  const r = await fetch(API[modo] + "/v1/" + path, { method, headers: { authorization: "Bearer " + env("POLAR_TOKEN"), "polar-version": VERSION, "content-type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body) });
+  const r = await fetch(API[modo] + "/v1/" + path, { method, headers: { authorization: "Bearer " + TOKEN(), "polar-version": VERSION, "content-type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body) });
   if (!r.ok) throw Object.assign(new Error(`Polar ${method} ${path}: ${r.status} ${(await r.text()).slice(0, 400)}`), { polar: r.status });
   const t = await r.text(); return t ? JSON.parse(t) : null;
 }
@@ -102,7 +102,7 @@ async function aviso(req: Request) {
 
 // ---- Preparación, una sola vez: crea en Polar los dos planes, los ajustes y el aviso. Se puede repetir sin duplicar nada ----
 async function preparar(req: Request) {
-  const { llave } = await req.json().catch(() => ({})), c = await db("cobro_ver", { t: null, u: null }); if (!c.llave || llave !== c.llave) return say({ error: "llave" }, 403); if (!env("POLAR_TOKEN")) return say({ error: "falta POLAR_TOKEN" }, 400);
+  const { llave } = await req.json().catch(() => ({})), c = await db("cobro_ver", { t: null, u: null }); if (!c.llave || llave !== c.llave) return say({ error: "llave" }, 403); if (!TOKEN()) return say({ error: "falta POLAR_TOKEN" }, 400);
   let modo = "", org: Any; for (const m of ["production", "sandbox"]) { try { org = (await polar(m, "GET", "organizations/?limit=1")).items[0]; if (org) { modo = m; break; } } catch (e) { if ((e as Any).polar !== 401) throw e; } } if (!org) return say({ error: "Polar no acepta la clave" }, 400);
   const p = org.customer_portal_settings;
   await polar(modo, "PATCH", "organizations/" + org.id, {

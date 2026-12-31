@@ -11,6 +11,7 @@ HTML, CSS y JavaScript sin instalación ni compilación. Se sube tal cual a GitH
 | `hero.js` | La portada (la "Línea de tiempo" de ideas): carga, tablero animado y el paso a las cinco vistas al bajar, con el panel y sus tarjetas transformándose. `LEAD` y `SPAN` son cuánto scroll dura cada parte |
 | `foot.js` | El pie: una lámina plana en píxeles con tramado, del estilo de Aeronym. `ink` son los seis tonos |
 | `guia.html`, `shared/guide.js`, `shared/guide.css` | La guía de uso. El texto está una sola vez, en `guia.html`: la app lo pide y lo muestra en su ventana |
+| `terminos.html`, `privacidad.html` | Términos y privacidad, en los dos idiomas. El mail de contacto va en `CONTACT`, en `shared/plans.js`: mientras esté vacío, la página publicada no los enlaza |
 | `shared/store.js` | Datos, fechas, plan automático, corrimiento de fechas y guardado |
 | `shared/plans.js` | Nombres y precios de los planes, y si se muestran en la página (`on`) |
 | `app/plan.js` | La suscripción en la app: elegir plan, cancelar, avisos y qué pasa cuando termina |
@@ -55,7 +56,7 @@ Una semana gratis con la tarjeta puesta; después se renueva todos los meses has
 **Está apagada** hasta que haya una cuenta de Polar: todos usan Hermes como siempre y la página no muestra precios. Para prenderla:
 
 1. Crear la cuenta en Polar y completar lo que pide para cobrar (identidad, cuenta donde recibir el dinero, mail de soporte).
-2. En Polar, crear una clave de acceso con permisos de `organizations`, `products`, `webhooks`, `checkouts`, `subscriptions` y `customer_sessions` (leer y escribir). Guardarla en Supabase, Edge Functions, Secrets, con el nombre `POLAR_TOKEN`. Nunca en este repositorio.
+2. En Polar, crear una clave de acceso con permisos de `organizations`, `products`, `webhooks`, `checkouts`, `subscriptions` y `customer_sessions` (leer y escribir). Guardarla en Supabase, Edge Functions, Secrets, con el nombre `POLAR_TOKEN` (la actual está guardada como `Hermes`; sirven los dos, y si están ambas gana `POLAR_TOKEN`). Nunca en este repositorio.
 3. Poner una clave cualquiera en `private.cobro.llave` y llamar una vez a `/plan/preparar` con `{"llave":"…"}`. Crea en Polar los dos planes y los avisos, y borra esa clave sola.
 4. Probar el recorrido entero. Polar tiene un modo de prueba (sandbox), con cuenta y clave aparte.
 5. Prender `private.cobro.activa` en Supabase y `on` en `shared/plans.js`.

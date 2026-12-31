@@ -4,7 +4,9 @@ window.Guide = {
   async load(url) { const r = await fetch(url); if (!r.ok) throw Error(r.status); return this.dress(document.adoptNode(new DOMParser().parseFromString(await r.text(), 'text/html').getElementById('guia'))); }
 };
 if (document.body.classList.contains('gp')) {
-  const $ = q => document.querySelector(q), es = H.lang === 'es', lg = $('#lang'); Guide.dress(document); if (!es) document.title = 'How to use Hermes';
+  const $ = q => document.querySelector(q), es = H.lang === 'es', lg = $('#lang'); Guide.dress(document); if (!es) document.title = document.body.dataset.title || 'How to use Hermes';
+  document.querySelectorAll('[data-mail]').forEach(e => { e.textContent = CONTACT.mail || L('(falta el mail)', '(email missing)'); if (CONTACT.mail) e.href = 'mailto:' + CONTACT.mail; });
+  const rg = $('[data-regret]'); if (rg && CONTACT.mail) rg.href = 'mailto:' + CONTACT.mail + '?subject=' + encodeURIComponent(L('Me arrepentí de mi suscripción a Hermes', 'I changed my mind about my Hermes subscription')) + '&body=' + encodeURIComponent(L('Quiero dejar sin efecto mi suscripción a Hermes y que me devuelvan lo que pagué.', 'I want to withdraw from my Hermes subscription and be refunded what I paid.'));
   lg.textContent = es ? 'EN' : 'ES'; lg.setAttribute('aria-label', es ? 'View in English' : 'Ver en español'); lg.onclick = () => H.setLang(es ? 'en' : 'es');
   try { if (localStorage.getItem('hermes:team')) { $('#enter').textContent = L('Abrir Hermes', 'Open Hermes'); $('#enter').href = 'app/'; } } catch { }
   /* El índice marca el tema que se está leyendo */

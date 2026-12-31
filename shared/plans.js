@@ -7,3 +7,8 @@ window.PLANS = {
   solo: { name: L('Individual', 'Individual'), price: 8 }, team: { name: L('Equipo', 'Team'), price: 29 },
   money: n => 'US$ ' + (Number.isInteger(n) ? n : n.toFixed(2).replace('.', L(',', '.')))
 };
+/* El mail que se muestra en términos y privacidad. Mientras esté vacío, los enlaces a esas páginas no aparecen en la página publicada */
+window.CONTACT = { mail: '' };
+window.LEGAL = !!CONTACT.mail || /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+/* Los dos enlaces, para la app */
+window.legal = (es, en) => LEGAL ? `<p class="hint law">${L(es, en).replace('{t}', `<a href="../terminos" target="_blank" rel="noopener">${L('términos', 'terms')}</a>`).replace('{p}', `<a href="../privacidad" target="_blank" rel="noopener">${L('privacidad', 'privacy policy')}</a>`)}</p>` : '';

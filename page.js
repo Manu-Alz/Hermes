@@ -8,6 +8,8 @@ if (PLANS.on) {
   const end = T + PLANS.days; $('#days').innerHTML = [[L('Hoy', 'Today'), L('Ponés la tarjeta y empezás. No se cobra nada.', 'You add your card and start. Nothing is charged.')], [D.long(end - PLANS.warn), L('Te avisamos por mail que la semana está por terminar.', 'We email you that the week is about to end.')], [D.long(end), L('Se cobra el primer mes. Si cancelaste antes, no pagás.', 'The first month is charged. If you cancelled before, you pay nothing.')]].map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
 }
 
+if (LEGAL) $$('[data-legal]').forEach(e => { e.hidden = false; });
+
 /* Si el enlace del mail cae acá, se sigue en la app */
 if (/access_token=|error_description=/.test(location.hash)) location.replace('app/' + location.hash);
 /* Si ya hay un equipo abierto en este navegador, el botón va directo a la app */
