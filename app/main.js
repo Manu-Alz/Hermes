@@ -1,13 +1,16 @@
 /* Arranque, menú y todos los toques de la pantalla */
 H.translate();
-/* El logo como medidor: las plumas se llenan de luz con el avance */
-const wing = p => `<svg class="wing" viewBox="0 0 410 270" role="img" aria-label="${Math.round(p * 100)}% ${L('hecho', 'done')}"><defs><linearGradient id="wg" x1="0" x2="1"><stop stop-color="#fb6a2c"/><stop offset="1" stop-color="#ffb185"/></linearGradient><clipPath id="wc"><path d="${LOGO.mark}"/></clipPath></defs><path d="${LOGO.mark}" fill="#262625"/><g clip-path="url(#wc)"><path d="M-172 270L0 0H${p * 238}L${p * 238 - 172} 270Z" transform="translate(172)" fill="url(#wg)"/></g></svg><p class="pct"><b>${Math.round(p * 100)}%</b> ${L('hecho', 'done')}</p>`;
+/* El logo como medidor: al lado de cada proyecto, las plumas se llenan de luz con el avance */
+const wing = (p, k) => `<svg class="wing" viewBox="0 0 410 270" aria-hidden="true"><clipPath id="wc${k}"><path d="${LOGO.mark}"/></clipPath><path d="${LOGO.mark}" fill="#3a3a39"/><path clip-path="url(#wc${k})" d="M0 270L172 0H${172 + p * 238}L${p * 238} 270Z" fill="var(--${p === 1 ? 'done' : 'doing'})"/></svg>`;
+const toGo = d => { const k = d - D.today(); return k < 0 ? L(`${days(-k)} de atraso`, `${days(-k)} overdue`) : k === 0 ? L('se entrega hoy', 'due today') : L(`${k === 1 ? 'falta' : 'faltan'} ${days(k)}`, `${days(k)} to go`); };
 function shell() {
   $('#tabs').innerHTML = TABS.map(([k, n], i) => `<a href="#${k}" data-tab="${k}"${ui.view === k ? ' aria-current="page"' : ''} title="${i + 1}">${ic(k)}<span>${n}</span></a>`).join('');
   $('#proj').innerHTML = `<option value="all">${L('Todos los proyectos', 'All projects')}</option>${S.projects.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}<option value="+">${L('+ Nuevo proyecto', '+ New project')}</option>`; $('#proj').value = S.cur; $('#pedit').hidden = S.cur === 'all';
-  const p = project(S.cur), o = online().filter(i => i !== S.me);
-  const real = S.tasks.filter(t => t.st !== 'idea' && (S.cur === 'all' || t.p === S.cur)), pct = real.length ? real.filter(t => t.st === 'done').length / real.length : 0;
-  $('#here').innerHTML = `${real.length ? wing(pct) : ''}${p?.due != null ? `<div class="left"><b>${Math.abs(p.due - D.today())}</b><span>${p.due >= D.today() ? L(p.due - D.today() === 1 ? 'día para entregar' : 'días para entregar', p.due - D.today() === 1 ? 'day to go' : 'days to go') : L('días de atraso', 'days overdue')}</span></div>` : ''}${o.length ? `<p class="onl">${o.map(i => av(i)).join('')}<span>${L('también acá', 'here too')}</span></p>` : ''}<button type="button" data-act="team">${av(S.me)}<span>${esc(person(S.me)?.name)}</span></button>`;
+  const p = project(S.cur), o = online().filter(i => i !== S.me), n = i => { const l = S.tasks.filter(t => t.st !== 'idea' && (i === 'all' || t.p === i)), d = l.filter(t => t.st === 'done').length; return { all: l.length, done: d, pct: l.length ? d / l.length : 0 }; }, now = n(S.cur);
+  const item = (i, name, due, k) => { const c = n(i); return `<button type="button" data-proj="${esc(i)}" aria-pressed="${S.cur === i}" title="${esc(name)}: ${Math.round(c.pct * 100)}% ${L('hecho', 'done')}${due == null ? '' : ', ' + toGo(due)}">${wing(c.pct, k)}<span>${esc(name)}</span></button>`; };
+  $('#projs').innerHTML = `<h2>${L('Proyectos', 'Projects')}<button type="button" data-act="newproj" aria-label="${L('Nuevo proyecto', 'New project')}">${ic('plus')}</button></h2><div data-keep="projs">${S.projects.length > 1 ? item('all', L('Todos', 'All'), null, 0) : ''}${S.projects.map((q, k) => item(q.id, q.name, q.due, k + 1)).join('')}</div>`;
+  $('#crumb').innerHTML = `<b>${esc(p ? p.name : L('Todos los proyectos', 'All projects'))}</b>${now.all ? `<span>${now.done} ${L('de', 'of')} ${now.all} ${L('hechas', 'done')}${p?.due != null ? `<i>${L('Entrega', 'Due')} ${D.short(p.due)}, ${toGo(p.due)}</i>` : ''}</span>` : ''}`;
+  $('#here').innerHTML = `${o.length ? `<p class="onl">${o.slice(0, 4).map(i => av(i)).join('')}<span>${L('también acá', 'here too')}</span></p>` : ''}<button type="button" data-act="team">${av(S.me)}<span>${esc(person(S.me)?.name)}</span>${ic('people')}</button>`;
 }
 const file = (name, type, txt) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); };
 const ACT = {
@@ -21,12 +24,13 @@ const ACT = {
     commit(s => { const who = {}, me = p => p.id === n.me && p.id === 'me'; n.people.filter(p => ts.some(t => t.who === p.id)).forEach(p => { const q = me(p) ? person(s.me) : s.people.find(x => x.id === p.id || x.name.toLowerCase() === p.name.toLowerCase()); if (!q) s.people.push(p); who[p.id] = (q || p).id; }); ts.forEach(t => { t.who = who[t.who] ?? null; }); s.projects.push(...ps); s.tasks.push(...ts); return []; }, { say: L(`Copia cargada: ${ts.length} tareas.`, `Backup loaded: ${ts.length} tasks.`) }); }; i.click(); },
   lang: () => H.setLang(H.lang === 'es' ? 'en' : 'es')
 };
-const MENU = () => [['newproj', L('Nuevo proyecto', 'New project')], ['pedit', L('Editar este proyecto', 'Edit this project')], ['team', L('Equipo', 'Team')], ['account', L('Mis equipos', 'My teams')], ['undo', L('Deshacer lo último', 'Undo last change')], ['csv', L('Bajar para Excel', 'Download for Excel')], ['save', L('Guardar una copia', 'Save a backup')], ['load', L('Cargar una copia', 'Load a backup')], ['lang', H.lang === 'es' ? 'English' : 'Español']];
-const pop = $('#pop'), menu = on => { pop.hidden = !on; $('#menu').setAttribute('aria-expanded', on); if (on) { pop.innerHTML = MENU().filter(m => m[0] !== 'pedit' || S.cur !== 'all').map(([k, n]) => `<button type="button" role="menuitem" data-act="${k}">${n}</button>`).join(''); const r = $('#menu').getBoundingClientRect(); pop.style.top = r.bottom + 6 + 'px'; pop.style.right = Math.max(8, innerWidth - r.right) + 'px'; pop.firstChild.focus(); } };
+const MENU = () => [[['newproj', L('Nuevo proyecto', 'New project'), 'plus'], ['pedit', L('Editar este proyecto', 'Edit this project'), 'pen'], ['undo', L('Deshacer lo último', 'Undo last change'), 'undo']], [['team', L('Equipo', 'Team'), 'people'], ['account', L('Mis equipos', 'My teams'), 'swap']], [['csv', L('Bajar para Excel', 'Download for Excel'), 'down'], ['save', L('Guardar una copia', 'Save a backup'), 'down'], ['load', L('Cargar una copia', 'Load a backup'), 'up']], [['lang', H.lang === 'es' ? 'English' : 'Español', 'globe']]];
+const pop = $('#pop'), menu = on => { pop.hidden = !on; $('#menu').setAttribute('aria-expanded', on); if (on) { pop.innerHTML = MENU().map(g => `<div role="group">${g.filter(m => m[0] !== 'pedit' || S.cur !== 'all').map(([k, n, i]) => `<button type="button" role="menuitem" data-act="${k}">${ic(i)}${n}</button>`).join('')}</div>`).join(''); const r = $('#menu').getBoundingClientRect(); pop.style.top = r.bottom + 6 + 'px'; pop.style.right = Math.max(8, innerWidth - r.right) + 'px'; $('button', pop).focus(); } };
 
 document.addEventListener('click', e => {
   const b = q => e.target.closest(q); let x; if (!b('#pop') && !b('#menu')) menu(false);
   if (x = b('[data-act]')) { menu(false); return ACT[x.dataset.act]?.(); } if (b('#menu')) return menu(pop.hidden); if (b('#new')) return newTask(); if (b('#pedit')) return openProject(S.cur); if (b('[data-close]')) return closeDlg();
+  if (x = b('[data-proj]')) { S.cur = x.dataset.proj; H.save(S); draw({ fresh: true, swap: true }); return $(`[data-proj="${CSS.escape(S.cur)}"]`)?.focus({ preventScroll: true }); }
   if (x = b('[data-tab]')) { e.preventDefault(); return go(x.dataset.tab); }
   if (x = b('[data-tick]')) { const t = task(x.dataset.tick), to = t.st === 'done' ? 'todo' : 'done'; return commit(() => setState(t, to), { say: to === 'done' ? L('Hecha.', 'Done.') : L('Volvió a Por hacer.', 'Back to To do.') }); }
   if (x = b('[data-open]')) return openTask(x.dataset.open); if (x = b('[data-bar]')) return openTask(x.dataset.bar);
@@ -42,7 +46,7 @@ document.addEventListener('submit', e => {
 });
 document.addEventListener('pointerdown', e => { if (e.target.closest('dialog')) return; VIEWS[ui.view].down?.(e); });
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') { if (!pop.hidden) { menu(false); $('#menu').focus(); } return; } if (!pop.hidden && /^Arrow(Up|Down)$/.test(e.key)) { e.preventDefault(); const l = [...pop.children], i = l.indexOf(document.activeElement); return l[(i + (e.key === 'ArrowDown' ? 1 : -1) + l.length) % l.length].focus(); }
+  if (e.key === 'Escape') { if (!pop.hidden) { menu(false); $('#menu').focus(); } return; } if (!pop.hidden && /^Arrow(Up|Down)$/.test(e.key)) { e.preventDefault(); const l = $$('button', pop), i = l.indexOf(document.activeElement); return l[(i + (e.key === 'ArrowDown' ? 1 : -1) + l.length) % l.length].focus(); }
   if (dlg.open || gated()) return; const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName); if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'z' && !typing) { e.preventDefault(); return undo(); } VIEWS.gantt.key(e); if (typing || e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.key === 'n') { e.preventDefault(); newTask(); } else if (e.key === '/') { e.preventDefault(); $('#q').focus(); } else if (/^[1-5]$/.test(e.key)) go(TABS[e.key - 1][0]);
 });

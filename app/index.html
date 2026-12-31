@@ -8,12 +8,14 @@
 <div class="app">
   <aside class="side"><a class="logo" href="../index.html" aria-label="Hermes, volver a la página" data-en-aria-label="Hermes, back to the website"><svg data-lockup></svg></a>
     <nav id="tabs" aria-label="Vistas" data-en-aria-label="Views"></nav>
+    <section class="projs" id="projs"></section>
     <div class="here" id="here"></div></aside>
   <div class="main">
     <header class="top">
+      <div class="crumb" id="crumb"></div>
       <label class="pick"><span class="vh" data-en="Project">Proyecto</span><select id="proj"></select><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></label>
       <button class="btn sq" id="pedit" aria-label="Editar proyecto" data-en-aria-label="Edit project"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg></button>
-      <label class="find"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg><input id="q" type="search" placeholder="Buscar" data-en-placeholder="Search" aria-label="Buscar tareas" data-en-aria-label="Search tasks"></label>
+      <label class="find"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg><input id="q" type="search" placeholder="Buscar" data-en-placeholder="Search" aria-label="Buscar tareas" data-en-aria-label="Search tasks"><kbd aria-hidden="true">/</kbd></label>
       <button class="btn sq" id="menu" aria-haspopup="menu" aria-expanded="false" aria-label="Más opciones" data-en-aria-label="More options"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="2.6"/></svg></button>
       <button class="btn go" id="new"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span data-en="New task">Nueva tarea</span></button>
     </header>

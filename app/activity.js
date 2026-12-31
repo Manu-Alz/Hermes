@@ -1,10 +1,10 @@
 /* Actividad: cada cambio aparece solo, también en las otras ventanas abiertas */
 const line = g => {
-  const t = `<button type="button" data-open="${esc(g.id2)}"${task(g.id2) ? '' : ' disabled'}>${esc(g.t)}</button>`, b = v => `<b>${esc(v)}</b>`;
+  const t = `<button type="button" data-open="${esc(g.id2)}"${task(g.id2) ? '' : ' disabled'}>${esc(g.t)}</button>`, b = v => `<b>${esc(v)}</b>`, st = v => `<b class="stn">${glyph(v)}${esc(stName(v))}</b>`;
   switch (g.k) {
     case 'add': return L(`sumó ${t}`, `added ${t}`);
-    case 'st': return g.b === 'done' ? L(`terminó ${t}`, `finished ${t}`) : L(`pasó ${t} a ${b(stName(g.b))}`, `moved ${t} to ${b(stName(g.b))}`);
-    case 'date': return g.b == null || g.b === '' ? L(`dejó sin fecha ${t}`, `removed the date from ${t}`) : L(`movió ${t} al ${b(D.short(g.b))}`, `moved ${t} to ${b(D.short(g.b))}`) + (g.a ? L(` y se ${g.a === 1 ? 'corrió 1 paso' : `corrieron ${+g.a} pasos`} más`, ` and ${+g.a} more ${g.a === 1 ? 'step' : 'steps'} followed`) : '');
+    case 'st': return g.b === 'done' ? L(`terminó ${t}`, `finished ${t}`) : L(`pasó ${t} a ${st(g.b)}`, `moved ${t} to ${st(g.b)}`);
+    case 'date': return g.b == null || g.b === '' ? L(`dejó sin fecha ${t}`, `removed the date from ${t}`) : L(`movió ${t} al ${b(D.short(g.b).replace(' ', '\u00a0'))}`, `moved ${t} to ${b(D.short(g.b).replace(' ', '\u00a0'))}`) + (g.a ? L(` y se ${g.a === 1 ? 'corrió 1 paso' : `corrieron ${+g.a} pasos`} más`, ` and ${+g.a} more ${g.a === 1 ? 'step' : 'steps'} followed`) : '');
     case 'who': return g.b ? L(`le pasó ${t} a ${b(g.b)}`, `assigned ${t} to ${b(g.b)}`) : L(`dejó ${t} sin responsable`, `unassigned ${t}`);
     case 'com': return L(`comentó en ${t}`, `commented on ${t}`) + `<q>${esc(g.b)}</q>`;
     case 'msg': return L('avisó', 'posted') + `<q>${esc(g.b)}</q>`;

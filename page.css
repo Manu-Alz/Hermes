@@ -36,7 +36,7 @@ html{scroll-behavior:smooth}html,body{overflow-x:clip}:root{--g:max(clamp(20px,4
 /* De la portada a las vistas: comparten una pantalla fija. El panel sube, sus tarjetas se acomodan y el rayo lo sigue */
 .trip .pin{position:sticky;top:0;height:100svh;overflow:hidden}.trip .hero,.trip .views{position:absolute;inset:0;height:auto;min-height:0}
 .trip .hero::after{content:"";position:absolute;inset:auto 0 0;height:26vh;z-index:-1;background:linear-gradient(transparent,var(--bg));opacity:0;transition:opacity .4s}.trip.views-on .hero::after{opacity:1}
-.trip .views{visibility:hidden;pointer-events:none}.trip.views-on .views{visibility:visible;pointer-events:auto}.trip.there .frame{visibility:visible}.trip .frame{background:none;box-shadow:none}.trip .vs.flow{overflow:visible;contain:none}.vs.flow .mt{transition:none}.vs.flow .mt>*{animation:none!important}
+.trip .views{visibility:hidden;pointer-events:none}.trip.views-on .views{visibility:visible;pointer-events:auto}.trip.there .frame{visibility:visible}.trip .frame{background:none;box-shadow:none}.trip .vs.flow{overflow:visible;contain:none}.vs.flow .mt{transition:none}.vs.flow .mt>*{animation:none!important}.sh{display:none}.vs.flow .sh{position:absolute;inset:0;display:flex;align-items:center;white-space:nowrap;font-style:normal;opacity:var(--sh)}.sh b{font-weight:500}.vs.flow .mt .sh .st{display:block;flex:none;width:var(--i);height:var(--i)}.vs.flow .mt{z-index:var(--z)}.vs.flow .mt .tt{flex:none;width:var(--tw);opacity:var(--tt)}
 
 .ttl{font-weight:500;text-wrap:balance}
 section[id]{scroll-margin-top:100px}

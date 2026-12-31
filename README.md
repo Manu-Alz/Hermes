@@ -25,6 +25,7 @@ HTML, CSS y JavaScript sin instalación ni compilación. Se abre con doble clic 
 - **Logo:** está en `shared/logo.js`. La carga anima cada pieza de `mark` (una por cada `Z`) y cada letra de `letters`. También está copiado en el ícono de las dos `index.html`.
 - **Idiomas:** español e inglés, según el navegador. En el HTML, el inglés va en `data-en`; en el código, `L('español', 'inglés')`.
 - **Pasos automáticos:** la lista `STEPS` en `shared/store.js`. El número es cuánto pesa cada paso en el tiempo total.
+- **Cómo se ve la app:** el trabajo pasa sobre una placa neutra, como la de la portada. En la computadora los proyectos están en la barra de la izquierda, con las plumas del logo que se llenan según lo hecho; en el celular se eligen en el desplegable de arriba. El naranja queda para lo que está en curso, lo urgente y el día de hoy; el rosa, solo para lo atrasado.
 - **Teclas en la app:** `N` tarea nueva, `/` buscar, `1` a `5` cambiar de vista, `Ctrl+Z` deshacer. En el Gantt, las flechas mueven la barra elegida.
 
 ## Antes de invitar gente (panel de Supabase, proyecto `hermes`)
