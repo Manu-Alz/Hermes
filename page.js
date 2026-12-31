@@ -76,19 +76,39 @@ show(0, true); new ResizeObserver(() => show(cur, true)).observe(stage); documen
 const B0 = T + 7 - D.dow(T), S0 = [['t', L('Textos', 'Copy'), 0, 3], ['f', L('Fotos', 'Photos'), 1, 8], ['d', L('Diseño', 'Design'), 4, 9, 't'], ['p', L('Programación', 'Build'), 10, 16, 'd'], ['r', L('Revisión', 'Review'), 17, 18, 'p'], ['e', L('Entrega', 'Delivery'), 21, 21, 'r']].map(([id, n, a, b, d]) => ({ id, n, s: D.next(B0 + a), e: D.next(B0 + b), dep: d ? [d] : [], st: 'todo' })), N = 33, MAX = 8;
 $('#slip').style.setProperty('--N', N); $('#wk').innerHTML = [0, 7, 14, 21, 28].map(i => `<span style="--a:${i}">${D.short(B0 + i)}</span><i style="--a:${i + 5}"></i>`).join('');
 $('#mini').innerHTML = S0.map((t, i) => `<div class="mr"><span>${t.n}</span><div class="ml"><i class="gh" style="--a:${t.s - B0};--w:${t.e - t.s + 1}"></i><i class="b" data-m="${t.id}"></i>${i ? '' : `<b class="tag" id="tag"></b><input type="range" id="k" min="0" max="${MAX}" step="1" value="0" style="--a:${t.e - B0 + 1};--w:${MAX}" aria-label="${L('Atraso de los textos', 'Copy delay')}">`}</div></div>`).join('');
-let was0 = 0; const k = $('#k'), slip = () => {
+let was0 = 0, end0 = 0; const quiet = matchMedia('(prefers-reduced-motion: reduce)').matches, k = $('#k'), slip = () => {
   const S0e = S0[0].e; let n = +k.value; while (D.off(S0e + n)) n += n < was0 ? -1 : 1; was0 = n; k.value = n;   // no se queda en un fin de semana
   const c = JSON.parse(JSON.stringify(S0)), t = c[0]; t.e += n; const late = D.work(S0e + 1, t.e), mv = H.cascade(c, 't'), end = c.at(-1).e, was = S0.at(-1).e, dd = v => L(v === 1 ? '1 día' : v + ' días', v === 1 ? '1 day' : v + ' days');
   c.forEach((q, i) => { const b = $(`[data-m="${q.id}"]`), z = D.work(q.s, q.e); b.style.setProperty('--a', q.s - B0); b.style.setProperty('--w', q.e - q.s + 1); b.className = 'b' + (i === 0 ? ' src' : q.id === 'e' ? ' end' : mv.has(q.id) ? ' mv' : ''); b.textContent = q.id === 'e' || z < 3 && innerWidth < 1200 ? '' : z + ' d'; if (!i) b.style.setProperty('--ok', (S0e - S0[0].s + 1) / (q.e - q.s + 1) * 100 + '%'); });
   $('#slip').style.setProperty('--a', end - B0); $('#tag').style.setProperty('--a', t.e - B0 + 1); $('#tag').textContent = n ? '+' + dd(late) : L('Arrastrá', 'Drag'); k.setAttribute('aria-valuetext', n ? L(`${dd(late)} de atraso`, `${dd(late)} late`) : L('A tiempo', 'On time'));
   const gap = D.work(was + 1, end), row = (a, b, h) => `<div><dt>${a}</dt><dd${h ? ' class="hot"' : ''}>${b}</dd></div>`;
-  $('#res').innerHTML = `<p>${L('La entrega cae el', 'Delivery lands on')}</p><strong>${D.short(end)}</strong><dl>${row(L('Los textos', 'The copy'), n ? '+' + dd(late) : L('A tiempo', 'On time'), n)}${row(L('Pasos que se corrieron', 'Steps that moved'), mv.size)}${row(L('La entrega', 'Delivery'), gap ? '+' + dd(gap) : L('En fecha', 'On time'), gap)}</dl>`;
+  $('#res').innerHTML = `<p>${L('La entrega cae el', 'Delivery lands on')}</p><strong><span>${D.short(end)}</span></strong><dl>${row(L('Los textos', 'The copy'), n ? '+' + dd(late) : L('A tiempo', 'On time'), n)}${row(L('Pasos que se corrieron', 'Steps that moved'), mv.size)}${row(L('La entrega', 'Delivery'), gap ? '+' + dd(gap) : L('En fecha', 'On time'), gap)}</dl>`;
+  if (end0 && end !== end0 && !quiet) $('#res strong span').animate([{ transform: `translateY(${end > end0 ? 90 : -90}%)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 620, easing: 'cubic-bezier(.16,1,.3,1)' }); end0 = end;   // la fecha entra desde el lado hacia el que se corrió
 };
 /* El mismo rayo de la portada, sobre el día de la entrega. Solo gasta batería mientras se ve */
-{ const cv = $('#ray'), b = Beam(cv), box = $('#slip'), quiet = matchMedia('(prefers-reduced-motion: reduce)').matches; let on = false, t0 = 0;
+{ const cv = $('#ray'), b = Beam(cv), box = $('#slip'); let on = false, t0 = 0;
   const paint = n => { const c = cv.getBoundingClientRect(), s = box.getBoundingClientRect(), f = $('.fall').getBoundingClientRect(), x = f.left + f.width / 2; b.draw(x - c.left, s.top - c.top, quiet ? 1 : 1 - (1 - Math.min(1, (n - t0) / 1500)) ** 2.2, n / 1000); box.style.setProperty('--bx', x - s.left + 'px'); }, run = n => { if (!on) return; if (!document.hidden) paint(n); requestAnimationFrame(run); };
   b.size(); new ResizeObserver(() => { b.size(); paint(performance.now()); }).observe(cv); if (quiet) { k.addEventListener('input', () => setTimeout(() => paint(9e3), 40)); setTimeout(() => paint(9e3), 60); } else new IntersectionObserver(([e]) => { const was = on; on = e.isIntersecting; if (on && !was) { t0 ||= performance.now() + 200; requestAnimationFrame(run); } }, { threshold: .15 }).observe(box); }
 /* Al llegar, se atrasa solo una vez para que se entienda. Si alguien lo toca antes, no */
 let own = false; ['pointerdown', 'keydown'].forEach(e => k.addEventListener(e, () => { own = true; })); k.oninput = slip; slip(); const demo = () => { if (!own) { k.value = 5; slip(); } };
-if (matchMedia('(prefers-reduced-motion: reduce)').matches) demo(); else new IntersectionObserver(([x], o) => { if (x.isIntersecting) { o.disconnect(); setTimeout(demo, 700); } }, { threshold: .7 }).observe($('#mini'));
+if (quiet) demo(); else new IntersectionObserver(([x], o) => { if (x.isIntersecting) { o.disconnect(); setTimeout(demo, 700); } }, { threshold: .7 }).observe($('#mini'));
+
+/* ---- Preguntas: se abre una por vez. La altura se anima y, si se toca a mitad de camino, sigue desde donde está ---- */
+const qs = $$('.qa details'), curve = 'cubic-bezier(.22,1,.36,1)'; qs.forEach(d => {
+  const [s, p] = d.children, box = document.createElement('div'); box.className = 'an'; p.replaceWith(box); box.append(p); s.innerHTML = `<span>${s.innerHTML}</span><i aria-hidden="true"></i>`; d.classList.toggle('o', d.open);
+  s.onclick = e => { e.preventDefault(); const on = !d.classList.contains('o'); if (on) qs.forEach(q => q !== d && q.classList.contains('o') && fold(q, false)); fold(d, on); };
+});
+function fold(d, on) {
+  const box = d.lastElementChild, p = box.firstElementChild, h = d.open ? box.getBoundingClientRect().height : 0; d.classList.toggle('o', on); d.an?.cancel(); d.tx?.cancel(); if (quiet) { d.open = on; return; }
+  d.open = true; d.an = box.animate({ height: [h + 'px', on ? p.offsetHeight + 'px' : '0px'] }, { duration: on ? 620 : 460, easing: curve }); d.an.onfinish = () => { d.open = on; d.tx.cancel(); };
+  d.tx = p.animate(on ? { opacity: [0, 1], transform: ['translateY(-14px)', 'none'], filter: ['blur(5px)', 'blur(0)'] } : { opacity: [1, 0] }, { duration: on ? 540 : 260, easing: curve, delay: on ? 70 : 0, fill: 'both' });
+}
+/* ---- Al llegar a cada parte ---- */
+if (!quiet) {
+  $$('.ttl').forEach(t => { t.innerHTML = t.textContent.trim().split(/\s+/).map((w, i) => `<span class="w"><i style="--i:${i}">${esc(w)}</i></span>`).join(' '); });
+  $('.under').classList.add('rv'); $('.under').style.setProperty('--i', 5); [...$$('.mr'), ...qs].forEach((e, i) => { e.classList.add('rv'); e.style.setProperty('--i', e.matches('details') ? qs.indexOf(e) + 1 : i); });
+  const io = new IntersectionObserver(l => l.forEach(x => { if (x.isIntersecting) { io.unobserve(x.target); x.target.classList.add('seen'); } }), { threshold: .15, rootMargin: '0px 0px -8% 0px' }); [$('.delay .ttl'), $('.under'), $('#mini'), $('.faq .ttl'), $('.qa')].forEach(e => io.observe(e));
+}
+/* En qué parte de la página estamos: lo marca el menú */
+{ const links = $$('.head nav a').map(a => [a, $(a.getAttribute('href'))]), mark = () => { const y = innerHeight * .45, trip = document.documentElement.classList.contains('trip'); links.forEach(([a, e]) => { const r = e.getBoundingClientRect(), on = r.top < y && r.bottom > y && (e.id !== 'vistas' || !trip || scrollY > innerHeight * .7); a.classList.toggle('at', on); on ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'); }); }; addEventListener('scroll', mark, { passive: true }); mark(); }
 })();
