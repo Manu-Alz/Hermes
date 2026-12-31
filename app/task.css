@@ -31,3 +31,5 @@ button.cell b::first-letter{text-transform:uppercase}button.cell b{display:block
 @media(max-width:350px){.cell{padding:12px 10px}.cell b{font-size:15px;letter-spacing:-.02em}.k-task .states{padding:4px}.dpf{gap:4px}.dpf button{padding:0 11px}}
 /* En "Después sigue" no hay cruz: el nombre es el último botón y ocupa todo el renglón */
 .sec .deps li>.nm{display:flex;width:auto;height:auto;flex:1;color:inherit}.sec .deps li>.nm .st{width:16px;height:16px}
+/* La guía, a mano pero en voz baja, arriba de la cuenta */
+.here .hlp{height:36px;margin-bottom:-4px;padding:0 12px;color:var(--mute)}.here .hlp:hover{color:var(--ink)}.here .hlp .ic{width:18px;height:18px;color:inherit}

@@ -10,6 +10,7 @@ HTML, CSS y JavaScript sin instalación ni compilación. Se abre con doble clic 
 | `beam.js` | El rayo, dibujado con WebGL. Lo usan la portada, el ejemplo de atraso y la entrada de la app |
 | `hero.js` | La portada (la "Línea de tiempo" de ideas): carga, tablero animado y el paso a las cinco vistas al bajar, con el panel y sus tarjetas transformándose. `LEAD` y `SPAN` son cuánto scroll dura cada parte |
 | `foot.js` | El pie: una lámina plana en píxeles con tramado, del estilo de Aeronym. `ink` son los seis tonos |
+| `guia.html`, `shared/guide.js`, `shared/guide.css` | La guía de uso. El texto está una sola vez, en `guia.html`: la app lo pide y lo muestra en su ventana |
 | `shared/store.js` | Datos, fechas, plan automático, corrimiento de fechas y guardado |
 | `shared/base.css`, `shared/logo.js` | Colores, materiales (`--glass`, `--card`, `--edge`), luz sobre los paneles (`--rim`, `--spill`), botones y logo |
 | `app/` | La app: un archivo por vista (`board`, `calendar`, `gantt`, `stats`, `activity`), más `dialogs`, `ui` y `main` |
@@ -27,7 +28,7 @@ HTML, CSS y JavaScript sin instalación ni compilación. Se abre con doble clic 
 - **Idiomas:** español e inglés, según el navegador. En el HTML, el inglés va en `data-en`; en el código, `L('español', 'inglés')`.
 - **Pasos automáticos:** la lista `STEPS` en `shared/store.js`. El número es cuánto pesa cada paso en el tiempo total.
 - **Cómo se ve la app:** el trabajo pasa sobre una placa neutra, como la de la portada. En la computadora los proyectos están en la barra de la izquierda, con las plumas del logo que se llenan según lo hecho; en el celular se eligen en el desplegable de arriba. El naranja queda para lo que está en curso, lo urgente y el día de hoy; el rosa, solo para lo atrasado.
-- **Teclas en la app:** `N` tarea nueva, `/` buscar, `1` a `5` cambiar de vista, `Ctrl+Z` deshacer. En el Gantt, las flechas mueven la barra elegida.
+- **Teclas en la app:** `N` tarea nueva, `/` buscar, `1` a `5` cambiar de vista, `Ctrl+Z` deshacer, `?` abrir la guía. En el Gantt, las flechas mueven la barra elegida.
 
 ## Antes de invitar gente (panel de Supabase, proyecto `hermes`)
 

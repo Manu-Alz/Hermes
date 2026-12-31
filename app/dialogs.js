@@ -27,6 +27,12 @@ function addProject(name, due, auto) {
   const p = { id: H.id(), name, due, c: D.today() }; let prev = null; const ts = auto ? H.plan(due).map(x => { const t = mk(x.title, { p: p.id, s: x.s, e: x.e, who: S.me, dep: prev && x.s > prev.e ? [prev.id] : [] }); prev = t; return t; }) : [];
   commit(s => { s.projects.push(p); s.tasks.push(...ts); s.cur = p.id; return [entry('proj', { title: name, p: p.id }, { b: ts.length || '' })]; }); if (auto) { ui.zoom = innerWidth < 760 ? 'm' : 'w'; go('gantt'); } toast(auto ? L(`Armamos ${ts.length} pasos hasta el ${D.long(due)}. Cambiá lo que quieras.`, `We laid out ${ts.length} steps to ${D.long(due)}. Change anything you like.`) : L('Proyecto creado.', 'Project created.'), true);
 }
+/* La guía es la misma de guia.html. Los temas se recorren acá adentro, sin tocar la dirección */
+async function openGuide() {
+  let g; try { g = await Guide.load('../guia.html'); } catch { return toast(L('No se pudo abrir la guía. Probá cuando vuelva la conexión.', 'Could not open the guide. Try again when you are back online.')); }
+  openDlg('guide', head(L('Cómo se usa', 'How it works')) + '<div class="gb0" tabindex="-1"></div>'); $('.gb0', dlg).append(g); document.activeElement?.blur();
+  $$('nav a', g).forEach(a => { a.onclick = e => { e.preventDefault(); $(a.hash, g).scrollIntoView({ behavior: still.matches ? 'auto' : 'smooth' }); }; });
+}
 function openTeam() {
   const T = Cloud.team, acc = i => T.members.find(m => m.person === i), tag = p => `<small>${p.id === S.me ? L('Vos', 'You') : acc(p.id) ? L('Con cuenta', 'Has joined') : L('Sin entrar', 'Not joined')}</small>`, can = p => p.id !== S.me && (!acc(p.id) || T.owner);
   openDlg('team', `${head(esc(T.name))}<ul class="team">${S.people.map(p => `<li>${av(p.id)}<input data-pn="${esc(p.id)}" maxlength="60" value="${esc(p.name)}" aria-label="${L('Nombre', 'Name')}">${tag(p)}<button type="button" data-px="${esc(p.id)}" aria-label="${L('Quitar a', 'Remove')} ${esc(p.name)}"${can(p) ? '' : ' disabled'}>${ic('x')}</button></li>`).join('')}</ul><form class="add" id="tf"><input id="tfn" maxlength="60" placeholder="${L('Sumar a alguien', 'Add someone')}" aria-label="${L('Nombre de la persona', 'Name of the person')}"><button aria-label="${L('Agregar', 'Add')}">${ic('plus')}</button></form>${teamCloud()}`); teamWire();
