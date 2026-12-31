@@ -26,6 +26,6 @@ HTML, CSS y JavaScript sin instalación ni compilación. Se abre con doble clic 
 
 ## Antes de invitar gente (panel de Supabase, proyecto `hermes`)
 
-1. **Authentication → URL Configuration:** en *Site URL*, la dirección donde se publique Hermes; en *Redirect URLs*, la misma con `/app/index.html`.
+1. **Authentication → URL Configuration:** en *Site URL*, `https://manu-alz.github.io/Hermes/`; en *Redirect URLs*, `https://manu-alz.github.io/Hermes/app/index.html`.
 2. **Authentication → Emails → SMTP:** conectar un servicio de mail propio. Mientras no esté, Supabase solo le escribe a los integrantes de la organización, así que nadie más puede confirmar su cuenta ni recuperar la contraseña.
 3. El plan gratis pausa el proyecto si pasa un tiempo sin uso. Se reactiva desde el panel.
