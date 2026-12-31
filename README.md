@@ -13,6 +13,7 @@ HTML, CSS y JavaScript sin instalación ni compilación. Se abre con doble clic 
 | `shared/store.js` | Datos, fechas, plan automático, corrimiento de fechas y guardado |
 | `shared/base.css`, `shared/logo.js` | Colores, materiales (`--glass`, `--card`, `--edge`), luz sobre los paneles (`--rim`, `--spill`), botones y logo |
 | `app/` | La app: un archivo por vista (`board`, `calendar`, `gantt`, `stats`, `activity`), más `dialogs`, `ui` y `main` |
+| `app/task.js`, `app/task.css` | La ficha de una tarea, con su propio calendario para las fechas |
 | `app/cloud.js` | La entrada (`gate`), cuentas, equipos, invitaciones y cambios en vivo |
 | `supabase/01_equipos.sql` | Tablas y permisos, tal como están en el proyecto `hermes` de Supabase |
 
