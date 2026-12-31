@@ -63,30 +63,6 @@ function plan(due, from = D.today()) {
 
 /* ---- Estado ---- */
 const blank = () => { const me = { id: 'me', name: L('Yo', 'Me') }; return { v: 1, me: me.id, cur: 'all', sample: false, people: [me], projects: [], tasks: [], log: [] }; };
-function sample() {
-  const t0 = D.today(), now = Date.now(), H = 36e5, s = blank(); s.sample = true;
-  s.people = [['ana', 'Ana'], ['bru', 'Bruno'], ['car', 'Carla'], ['die', 'Diego']].map(([id, name]) => ({ id, name })); s.me = 'ana';
-  s.projects = [{ id: 'app', name: L('Lanzamiento de la app', 'App launch'), due: D.next(t0 + 17), c: t0 - 40 }, { id: 'web', name: L('Web nueva', 'New website'), due: D.next(t0 + 34), c: t0 - 20 }];
-  const T = (id, p, es, en, st, who, a, b, dep = [], x = {}) => s.tasks.push({ id, p, title: L(es, en), st, who, s: a == null ? null : D.next(t0 + a), e: b == null ? null : Math.max(D.next(t0 + a), D.next(t0 + b)), dep, hot: false, note: '', check: [], c: t0 - 38 + s.tasks.length, d: st === 'done' ? D.next(t0 + b) + (x.lateBy || 0) : null, ...x });
-  const ck = (...a) => a.map(([es, en, d]) => ({ t: L(es, en), d }));
-  T('a1', 'app', 'Definir el mensaje principal', 'Settle the main message', 'done', 'ana', -39, -34); T('a2', 'app', 'Entrevistar a cinco clientes', 'Interview five customers', 'done', 'car', -33, -29, ['a1'], { lateBy: 2 });
-  T('a3', 'app', 'Elegir qué mostrar primero', 'Choose what to show first', 'done', 'ana', -26, -23, ['a2']); T('a4', 'app', 'Dibujar las pantallas', 'Draw the screens', 'done', 'bru', -21, -14, ['a3']);
-  T('a5', 'app', 'Escribir los textos de la tienda', 'Write the store listing', 'done', 'car', -20, -15); T('a6', 'app', 'Preparar la cuenta de la tienda', 'Set up the store account', 'done', 'die', -18, -9);
-  T('a7', 'app', 'Armar la versión de prueba', 'Build the test version', 'done', 'die', -13, -2, ['a4'], { lateBy: 1 }); T('a8', 'app', 'Probar con diez personas', 'Test with ten people', 'review', 'car', -1, 0, ['a7'], { hot: true, check: ck(['Invitar a los diez', 'Invite all ten', true], ['Juntar los comentarios', 'Collect the feedback', true], ['Ordenar por importancia', 'Sort by importance', false]) });
-  T('a9', 'app', 'Grabar el video de la app', 'Record the app video', 'doing', 'bru', -3, 3, ['a4'], { check: ck(['Guion', 'Script', true], ['Grabación de pantalla', 'Screen recording', false], ['Música', 'Music', false]) });
-  T('a10', 'app', 'Pedir permiso para usar los testimonios', 'Get permission to use the quotes', 'todo', 'car', -6, -2, [], { hot: true });
-  T('a11', 'app', 'Corregir lo que salió en la prueba', 'Fix what testing found', 'todo', 'die', 1, 7, ['a8']); T('a12', 'app', 'Armar la lista de prensa', 'Build the press list', 'todo', 'ana', 4, 9);
-  T('a13', 'app', 'Enviar la app a revisión', 'Submit the app for review', 'todo', 'die', 8, 11, ['a11'], { hot: true }); T('a14', 'app', 'Publicar y avisar a todos', 'Publish and tell everyone', 'todo', 'ana', 14, 17, ['a13', 'a9']);
-  T('a15', 'app', 'Hacer un sorteo con los primeros usuarios', 'Run a draw for the first users', 'idea', null, null, null); T('a16', 'app', 'Traducir la app al portugués', 'Translate the app to Portuguese', 'idea', 'car', null, null);
-  T('w1', 'web', 'Revisar qué páginas se usan', 'Check which pages get used', 'done', 'car', -19, -14, []); T('w2', 'web', 'Hacer el mapa del sitio', 'Map out the site', 'done', 'ana', -13, -9, ['w1'], { lateBy: 1 });
-  T('w3', 'web', 'Diseñar la portada', 'Design the home page', 'doing', 'bru', -6, 4, ['w2'], { note: L('La referencia que gustó es la segunda: menos texto y la foto grande.', 'They liked the second reference: less text and the large photo.') }); T('w4', 'web', 'Escribir la página de precios', 'Write the pricing page', 'doing', 'car', -1, 5, ['w2']);
-  T('w5', 'web', 'Programar la portada', 'Build the home page', 'todo', 'die', 6, 14, ['w3']); T('w6', 'web', 'Sacar las fotos del equipo', 'Take the team photos', 'todo', 'bru', 7, 9);
-  T('w7', 'web', 'Revisar todo en el celular', 'Check everything on a phone', 'todo', 'ana', 15, 20, ['w5']); T('w8', 'web', 'Pasar el dominio', 'Move the domain', 'todo', 'die', 28, 32, ['w7']); T('w9', 'web', 'Sumar un blog', 'Add a blog', 'idea', null, null, null);
-  const G = (h, who, k, t, x = {}) => { const q = s.tasks.find(y => y.id === t); s.log.push({ id: id(), at: now - h * H, who, k, id2: t, t: q?.title, p: q?.p, ...x }); };
-  G(.2, 'car', 'st', 'a8', { a: 'doing', b: 'review' }); G(.9, 'bru', 'com', 'a9', { b: L('Ya está el guion. Mañana grabo la pantalla.', 'The script is ready. I record the screen tomorrow.') }); G(2.5, 'die', 'date', 'a11', { b: D.next(t0 + 7) }); G(5, 'ana', 'who', 'w3', { b: 'Bruno' });
-  G(25, 'die', 'st', 'a7', { a: 'review', b: 'done' }); G(27, 'car', 'st', 'w4', { a: 'todo', b: 'doing' }); G(30, 'ana', 'add', 'w9'); G(52, 'ana', 'add', 'a12'); G(54, 'bru', 'st', 'w3', { a: 'todo', b: 'doing' }); G(76, 'ana', 'st', 'w2', { a: 'review', b: 'done' });
-  return s;
-}
 /* Lo que entra por un archivo se revisa campo por campo */
 function clean(o) {
   if (!o || !Array.isArray(o.tasks) || !Array.isArray(o.projects) || !Array.isArray(o.people)) return null;
@@ -101,5 +77,5 @@ let KEY = HOME; const use = k => { KEY = k || HOME; };             // con equipo
 const read = () => { try { return clean(JSON.parse(get(KEY))); } catch { return null; } };
 const save = s => put(KEY, JSON.stringify(s));
 
-window.H = { use, get KEY() { return KEY; }, lang, setLang, translate, D, ST, stName, glyph, id, esc, ini, cascade, reaches, plan, blank, sample, clean, read, save };
+window.H = { use, get KEY() { return KEY; }, lang, setLang, translate, D, ST, stName, glyph, id, esc, ini, cascade, reaches, plan, blank, clean, read, save };
 })();

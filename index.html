@@ -19,29 +19,30 @@
     <div class="time" id="time"><div class="tick" id="tick"></div><div class="tracks" id="tracks"></div><div class="hand" id="head"></div><input id="scrub" type="range" min="0" max="8" step="0.01" value="0" aria-label="Moverse por la semana" data-en-aria-label="Move through the week"></div>
   </div></section>
 <section id="vistas" class="views" aria-labelledby="t-v"><div class="vpin box">
-  <div class="side"><h2 id="t-v" data-en="Add a task once. See it five ways.">Cargás la tarea una vez. La ves de cinco maneras.</h2><ol class="qs" id="qs"></ol></div>
-  <div class="vs" id="vs" aria-hidden="true"><div class="lays" id="lays"></div><div class="mts" id="mts"></div></div></div></section>
+  <div class="side"><h2 id="t-v" data-en="Add a task once. See it five ways.">Cargás la tarea una vez. La ves de cinco maneras.</h2><div class="says" id="says"></div></div>
+  <div class="frame" id="frame"><div class="fbar" id="fbar"><p><b data-en="Website launch">Lanzamiento de la web</b></p><div class="vtabs" id="vtabs" role="group" aria-label="Las cinco vistas" data-en-aria-label="The five views"></div><div class="fppl" aria-hidden="true"><small id="fdue"></small><span id="fppl"></span></div></div>
+    <div class="vs" id="vs" aria-hidden="true"><div class="lays" id="lays"></div><div class="mts" id="mts"></div></div></div></div></section>
 </div></div>
 
 <section id="atrasos" class="box delay" aria-labelledby="t-d">
-  <h2 class="ttl" id="t-d" data-en="When one step slips, the rest adjusts. <span>Drag the end of the copy and see where delivery lands.</span>">Si un paso se atrasa, el resto se acomoda. <span>Arrastrá el final de los textos y mirá dónde cae la entrega.</span></h2>
-  <div class="slip"><div class="chart"><div class="wk" id="wk" aria-hidden="true"></div><div class="mini" id="mini"></div><i class="fall" id="fall" aria-hidden="true"></i></div>
+  <h2 class="ttl" id="t-d" data-en="When one step slips, the rest adjusts">Si un paso se atrasa, el resto se acomoda</h2><p class="under" data-en="Drag the end of the copy and see where delivery lands.">Arrastrá el final de los textos y mirá dónde cae la entrega.</p>
+  <div class="slip" id="slip"><i class="ray" aria-hidden="true"></i><div class="chart"><div class="wk" id="wk" aria-hidden="true"></div><div class="mini" id="mini"></div><i class="fall" aria-hidden="true"></i></div>
     <div class="res" id="res" role="status"></div></div>
 </section>
 
 <section id="preguntas" class="box faq" aria-labelledby="t-q">
   <h2 class="ttl" id="t-q" data-en="Before you start">Antes de empezar</h2>
   <div class="qa">
-    <details open><summary data-en="Do I need an account?">¿Tengo que crear una cuenta?</summary><p data-en="Not to use it on your own: open Hermes and start. You need one to work as a team.">Para usarlo vos solo, no: abrís Hermes y empezás. La cuenta hace falta para trabajar en equipo.</p></details>
-    <details><summary data-en="Can my whole team use it?">¿Lo puede usar todo mi equipo?</summary><p data-en="Yes. You create the team, send a link and everyone joins from their own computer or phone. Changes reach them right away.">Sí. Creás el equipo, mandás un enlace y cada uno entra desde su computadora o celular. Los cambios les llegan al instante.</p></details>
-    <details><summary data-en="Where is my information kept?">¿Dónde se guarda lo que cargo?</summary><p data-en="Without an account, in your browser. With a team, on our server, and only the people in that team can see it.">Sin cuenta, en tu navegador. Con equipo, en nuestro servidor, y solo lo ven las personas de ese equipo.</p></details>
+    <details open><summary data-en="Do I need an account?">¿Necesito una cuenta?</summary><p data-en="Yes, with your email and a password. That way everything you add is saved, and you pick up where you left off on any computer or phone.">Sí, con tu mail y una contraseña. Así se guarda todo lo que cargás y seguís donde quedaste, desde cualquier computadora o celular.</p></details>
+    <details><summary data-en="Can my whole team use it?">¿Lo puede usar todo mi equipo?</summary><p data-en="Yes. Send them a link, they create their account and they are in. Changes reach everyone right away.">Sí. Les mandás un enlace, crean su cuenta y ya están adentro. Los cambios les llegan a todos al instante.</p></details>
+    <details><summary data-en="Who can see what I add?">¿Quién ve lo que cargo?</summary><p data-en="Only the people in your team. It is kept on our server, and each team sees nothing but its own.">Solo las personas de tu equipo. Se guarda en nuestro servidor y cada equipo ve únicamente lo suyo.</p></details>
     <details><summary data-en="Can I take my data out?">¿Puedo llevarme mis datos?</summary><p data-en="Yes, whenever you want: as a file for Excel or as a full backup.">Sí, cuando quieras: en un archivo para Excel o en una copia completa.</p></details>
   </div>
 </section>
 </main>
 <footer class="foot" id="foot"><canvas id="g" aria-hidden="true"></canvas>
   <div class="ft"><div class="brand"><a class="logo" href="#stage" aria-label="Hermes, volver arriba" data-en-aria-label="Hermes, back to top"><svg data-lockup></svg></a><h2 data-en="What do you need to deliver?">¿Qué tenés que entregar?</h2><a class="btn go" href="app/index.html#nuevo" data-en="Plan my project">Armar mi plan</a></div>
-    <nav class="maps" aria-label="Pie de página" data-en-aria-label="Footer"><div><h3 data-en="The page">La página</h3><ul><li><a href="#vistas" data-en="Five views">Cinco vistas</a></li><li><a href="#atrasos" data-en="Delays">Atrasos</a></li><li><a href="#preguntas" data-en="Questions">Preguntas</a></li></ul></div><div><h3 data-en="The app">La app</h3><ul><li><a href="app/index.html#entrar" data-en="Sign in">Iniciar sesión</a></li><li><a href="app/index.html#board" data-en="Board">Tablero</a></li><li><a href="app/index.html#gantt">Gantt</a></li></ul></div></nav></div>
+    <nav class="maps" aria-label="Pie de página" data-en-aria-label="Footer"><div><h3 data-en="The page">La página</h3><ul><li><a href="#vistas" data-en="Five views">Cinco vistas</a></li><li><a href="#atrasos" data-en="Delays">Atrasos</a></li><li><a href="#preguntas" data-en="Questions">Preguntas</a></li></ul></div><div><h3 data-en="The app">La app</h3><ul><li><a href="app/index.html#entrar" data-en="Sign in">Iniciar sesión</a></li><li><a href="app/index.html#nuevo" data-en="Create an account">Crear cuenta</a></li></ul></div></nav></div>
   <div class="legal"><p data-en="Launching something? <a href='https://manu-alz.github.io/Aeronym/'>Aeronym</a> makes the film, the website and the ads.">¿Tenés un lanzamiento? <a href="https://manu-alz.github.io/Aeronym/">Aeronym</a> hace el video, la web y los anuncios.</p><p>© <span id="yr">2026</span> Hermes</p></div>
 </footer>
 <script src="shared/store.js"></script><script src="shared/logo.js"></script><script src="page.js"></script><script src="beam.js"></script><script src="hero.js"></script><script src="foot.js"></script>

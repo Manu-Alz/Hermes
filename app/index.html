@@ -17,15 +17,15 @@
       <button class="btn sq" id="menu" aria-haspopup="menu" aria-expanded="false" aria-label="Más opciones" data-en-aria-label="More options"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="2.6"/></svg></button>
       <button class="btn go" id="new"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span data-en="New task">Nueva tarea</span></button>
     </header>
-    <div class="note" id="sample" hidden><p data-en="This is an example team, so you can try everything.">Este es un equipo de ejemplo, para que pruebes todo.</p><button class="btn" id="fresh" data-en="Start with my own">Empezar con lo mío</button></div>
     <div class="note" id="net" hidden><p data-en="No connection. Your changes are saved here and go out when it returns.">Sin conexión. Tus cambios quedan guardados acá y se mandan cuando vuelva.</p></div>
     <main id="view" tabindex="-1"></main>
   </div>
 </div>
+<div class="gate" id="gate" hidden><canvas id="gc" aria-hidden="true"></canvas><header><a class="logo" href="../index.html" aria-label="Hermes, volver a la página" data-en-aria-label="Hermes, back to the website"><svg data-lockup></svg></a><button type="button" class="lk" data-act="lang" lang="en" data-en="Español">English</button></header></div>
 <div class="menu" id="pop" role="menu" hidden></div>
 <dialog id="dlg"><div id="dlg-in"></div></dialog>
 <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
 <div class="tip" id="tip" hidden></div>
-<script src="../shared/store.js"></script><script src="../shared/logo.js"></script>
+<script src="../shared/store.js"></script><script src="../shared/logo.js"></script><script src="../beam.js"></script>
 <script src="ui.js"></script><script src="board.js"></script><script src="calendar.js"></script><script src="gantt.js"></script><script src="stats.js"></script><script src="activity.js"></script><script src="dialogs.js"></script><script src="cloud.js"></script><script src="main.js"></script>
 </body></html>

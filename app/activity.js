@@ -20,20 +20,11 @@ VIEWS.act = {
     const T = D.today(), l = S.log.filter(g => (S.cur === 'all' || !g.p || g.p === S.cur) && (!ui.who || g.who === ui.who) && (!ui.q || (g.t + ' ' + g.b).toLowerCase().includes(ui.q.toLowerCase()))).slice(0, 150); let day = null, h = '';
     l.forEach(g => { const d = D.of(new Date(g.at)); if (d !== day) { h += (day == null ? '' : '</ol>') + `<h2>${d === T ? L('Hoy', 'Today') : d === T - 1 ? L('Ayer', 'Yesterday') : D.long(d)}</h2><ol>`; day = d; } h += `<li class="${this.last && g.at > this.last ? 'in' : ''}">${av(g.who) || '<span class="av none">?</span>'}<div><p><b>${esc(person(g.who)?.name || L('Alguien', 'Someone'))}</b> ${line(g)}</p></div><time data-at="${g.at}">${ago(g.at)}</time></li>`; }); this.last = Date.now();
     return headBar(L('Qué está pasando', 'What is happening')) + `<div class="act"><div class="feed"><form id="say" class="say">${av(S.me)}<input id="saytxt" maxlength="400" data-focus="say" placeholder="${L('Dejar un aviso para el equipo', 'Post an update for the team')}" aria-label="${L('Aviso para el equipo', 'Update for the team')}"><button class="btn sq" aria-label="${L('Publicar aviso', 'Post update')}">${ic('send')}</button></form>${h ? h + '</ol>' : `<p class="nil">${L('Todavía no pasó nada. Cada cambio va a aparecer acá.', 'Nothing yet. Every change will show up here.')}</p>`}</div>
-    <aside><h2>${L('Con Hermes abierto', 'Has Hermes open')}</h2><ul class="on">${online().map(i => `<li>${av(i)}<span>${esc(person(i).name)}${i === S.me ? ` <small>${L('vos', 'you')}</small>` : ''}</span></li>`).join('')}</ul>${Cloud.team ? `<p>${L('Cada cambio le llega al instante a todo el equipo.', 'Every change reaches the whole team right away.')}</p><button class="btn" data-act="team">${L('Invitar', 'Invite')}</button>` : `<p>${L('Para que cada uno entre desde su computadora o celular, creá una cuenta e invitalos.', 'To let everyone work from their own computer or phone, create an account and invite them.')}</p><button class="btn" data-act="account">${L('Trabajar en equipo', 'Work as a team')}</button>`}</aside></div>`;
+    <aside><h2>${L('Con Hermes abierto', 'Has Hermes open')}</h2><ul class="on">${online().map(i => `<li>${av(i)}<span>${esc(person(i).name)}${i === S.me ? ` <small>${L('vos', 'you')}</small>` : ''}</span></li>`).join('')}</ul><p>${L('Cada cambio le llega al instante a todo el equipo.', 'Every change reaches the whole team right away.')}</p><button class="btn" data-act="team">${L('Invitar', 'Invite')}</button></aside></div>`;
   }
 };
 setInterval(() => $$('time[data-at]').forEach(t => { t.textContent = ago(+t.dataset.at); }), 20000);
 
-/* Quién está: cada ventana avisa cada pocos segundos con el nombre que tiene puesto */
-const TAB = H.id(), seen = new Map(), online = () => [...new Set([S.me, ...(Cloud.team ? Cloud.here : [...seen.values()].map(v => v.me))])].filter(person);
+/* Quién está: lo dice el canal en vivo del equipo */
+const TAB = H.id(), online = () => [...new Set([S.me, ...Cloud.here])].filter(person);
 const announce = g => toast(`${person(g.who)?.name || ''}: ${new DOMParser().parseFromString(line(g).replace('<q>', ': <q>'), 'text/html').body.textContent}`);
-const hello = (k = 'hi') => S && !Cloud.team && chan?.postMessage({ k, tab: TAB, me: S.me });
-if (chan) {
-  chan.onmessage = ({ data: m }) => {
-    if (!m || !S || Cloud.team) return; const n = online().join();
-    if (m.k === 'change') { const me = S.me; S = H.read() || S; if (person(me)) S.me = me; undoStack = []; draw({ flip: true }); const g = m.log; if (g && ui.view !== 'act') announce(g); return; }
-    if (m.k === 'bye') seen.delete(m.tab); else if (m.tab) { if (!seen.has(m.tab)) hello(); seen.set(m.tab, { me: m.me, at: Date.now() }); } if (online().join() !== n) shell(), ui.view === 'act' && !$('#saytxt')?.value && draw();
-  };
-  setInterval(() => { hello(); for (const [k, v] of seen) if (Date.now() - v.at > 70000) seen.delete(k); }, 15000); addEventListener('pagehide', () => hello('bye'));
-}

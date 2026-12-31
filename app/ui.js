@@ -1,8 +1,8 @@
-/* Estado en memoria, cambios con deshacer, avisos entre ventanas, arrastre con mouse y dedo */
+/* Estado en memoria, cambios con deshacer, arrastre con mouse y dedo */
 const { D, ST, stName, glyph, esc, ini, cascade, reaches } = H, $ = (q, r = document) => r.querySelector(q), $$ = (q, r = document) => [...r.querySelectorAll(q)];
 const ICON = { board: '<path d="M4 5h4.5v14H4zM10 5h4.5v9H10zM16 5h4v6h-4z"/>', cal: '<path d="M4 6h16v14H4zM4 10.5h16M8.5 3.5V8M15.5 3.5V8"/>', gantt: '<path d="M4 6h9M8 12h9M12 18h8"/>', stats: '<path d="M5 20v-7M12 20V5M19 20v-11"/>', act: '<path d="M3 12h4l3-7 4 14 3-7h4"/>', left: '<path d="m14.5 6-6 6 6 6"/>', right: '<path d="m9.5 6 6 6-6 6"/>', plus: '<path d="M12 5v14M5 12h14"/>', x: '<path d="M6 6l12 12M18 6 6 18"/>', clock: '<circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/>', flag: '<path d="M6 21V4h11l-2.5 4L17 12H6"/>', check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>', bin: '<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>', send: '<path d="M5 12h14M12.5 5.5 19 12l-6.5 6.5"/>', bang: '<path d="M12 5v9M12 18.5v.01" stroke-width="2.4"/>' };
 const ic = (n, c = 'ic') => `<svg class="${c}" viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`;
-let S = H.read(), undoStack = [];
+let S = H.blank(), undoStack = [];
 const ui = { view: 'board', q: '', who: null, quick: 'all', month: 0, day: D.today(), zoom: 'w' };
 const VIEWS = {};
 const person = i => S.people.find(p => p.id === i), project = i => S.projects.find(p => p.id === i), task = i => S.tasks.find(t => t.id === i);
@@ -17,14 +17,13 @@ const shown = (o = {}) => { const q = ui.q.trim().toLowerCase(); return S.tasks.
 /* ---- Cambios: se guarda una foto antes, así todo se puede deshacer ---- */
 const snap = () => JSON.stringify(S);
 const entry = (k, t, x = {}) => ({ id: H.id(), at: Date.now(), who: S.me, k, id2: t?.id || '', t: t?.title || '', p: t?.p || '', ...x });
-let chan = null; try { chan = new BroadcastChannel('hermes'); } catch { }
 function commit(fn, o = {}) {
   const before = snap(), logs = fn(S) || []; if (snap() === before && !logs.length) return false;
-  S.log.unshift(...logs); S.log.length = Math.min(S.log.length, 400); undoStack.push(Cloud.team ? Cloud.push() : before); if (undoStack.length > 40) undoStack.shift();
+  S.log.unshift(...logs); S.log.length = Math.min(S.log.length, 400); undoStack.push(Cloud.push()); if (undoStack.length > 40) undoStack.shift();
   if (!H.save(S)) toast(L('No se pudo guardar: el navegador no deja usar su memoria.', 'Could not save: the browser is blocking its storage.'));
-  if (!Cloud.team) chan?.postMessage({ k: 'change', log: logs[0], me: S.me }); draw({ flip: true }); if (o.say) toast(o.say, true); return true;
+  draw({ flip: true }); if (o.say) toast(o.say, true); return true;
 }
-function undo() { const p = undoStack.pop(); if (!p) return toast(L('No hay nada para deshacer.', 'Nothing to undo.')); let n = 0; if (Cloud.team) n = Cloud.revert(p); else { S = JSON.parse(p); H.save(S); chan?.postMessage({ k: 'change' }); } if ($('#dlg').open) closeDlg(); draw({ flip: true }); toast(n ? L('Deshecho, menos lo que otra persona ya cambió.', 'Undone, except what someone else already changed.') : L('Listo, quedó como estaba.', 'Done, back to how it was.')); }
+function undo() { const p = undoStack.pop(); if (!p) return toast(L('No hay nada para deshacer.', 'Nothing to undo.')); const n = Cloud.revert(p); if ($('#dlg').open) closeDlg(); draw({ flip: true }); toast(n ? L('Deshecho, menos lo que otra persona ya cambió.', 'Undone, except what someone else already changed.') : L('Listo, quedó como estaba.', 'Done, back to how it was.')); }
 function toast(msg, canUndo) {
   const b = document.createElement('div'); b.className = 'toast'; b.innerHTML = `<span>${esc(msg)}</span>${canUndo ? `<button type="button">${L('Deshacer', 'Undo')}</button>` : ''}`; const box = $('#toasts'); if ($('#dlg').open) $('#dlg').append(box); while (box.children.length > 1) box.firstChild.remove(); box.append(b);
   const bye = () => { b.classList.add('bye'); setTimeout(() => b.remove(), 250); }; if (canUndo) $('button', b).onclick = () => { b.remove(); undo(); }; setTimeout(bye, canUndo ? 7000 : 4000);
@@ -50,7 +49,7 @@ function go(v) { if (!VIEWS[v]) v = 'board'; ui.view = v; history.replaceState(n
 /* Fila de personas para filtrar, común a las vistas */
 const peopleBar = () => S.people.length < 2 ? '' : `<div class="ppl" role="group" aria-label="${L('Filtrar por persona', 'Filter by person')}">${S.people.map(p => `<button type="button" data-who="${esc(p.id)}" aria-pressed="${ui.who === p.id}" aria-label="${esc(p.name)}">${av(p.id)}</button>`).join('')}${ui.who ? `<span>${esc(person(ui.who)?.name)}</span>` : ''}</div>`;
 const headBar = (h, right = '') => `<div class="bar"><h1>${h}</h1><div class="bar-r">${right}${peopleBar()}</div></div>`;
-const empty = () => S.projects.length ? '' : `<div class="empty"><h2>${L('¿Qué tenés que entregar?', 'What do you need to deliver?')}</h2><p>${L('Poné un nombre y una fecha. Hermes te arma los pasos para llegar.', 'Give it a name and a date. Hermes lays out the steps to get there.')}</p><div><button class="btn go" data-act="newproj">${L('Crear un proyecto', 'Create a project')}</button>${Cloud.team ? '' : `<button class="btn" data-act="sample">${L('Ver el ejemplo', 'See the example')}</button>`}</div></div>`;
+const empty = () => S.projects.length ? '' : `<div class="empty"><h2>${L('¿Qué tenés que entregar?', 'What do you need to deliver?')}</h2><p>${L('Poné un nombre y una fecha. Hermes te arma los pasos para llegar.', 'Give it a name and a date. Hermes lays out the steps to get there.')}</p><div><button class="btn go" data-act="newproj">${L('Crear un proyecto', 'Create a project')}</button></div></div>`;
 
 /* ---- Arrastre: con mouse arranca al mover; con el dedo, al mantener apretado (así se puede deslizar la página) ---- */
 let dragging = false, justDragged = 0;
