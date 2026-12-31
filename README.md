@@ -21,6 +21,7 @@ HTML, CSS y JavaScript sin instalación ni compilación. Se sube tal cual a GitH
 | `app/find.js` | El buscador (`Ctrl+K`), los ajustes, el archivo de proyectos, la copia de un proyecto y las fechas para el calendario |
 | `app/more.css` | Estilos de todo lo anterior |
 | `app/chat.js`, `app/chat.css` | El chat: todo el equipo, uno por proyecto y de a dos. `Api` es lo único que habla con la base para chat y notas |
+| `app/files.js`, `app/files.css` | Los archivos del chat: elegir, arrastrar o pegar, subir, ver y encontrar. `Api` suma acá lo que habla con Storage |
 | `app/notes.js`, `app/notes.css` | Las notas en vivo. El editor es Quill, que se baja al abrir la primera nota |
 | `app/meet.js`, `app/meet.css` | Reuniones, ausencias, estado de cada persona y la vista Equipo |
 | `app/demo.js` | La prueba sin cuenta (`app/#probar`): la app de verdad con un equipo de ejemplo que vive en la memoria. Cambia `Api` por una de mentira y mueve a los compañeros |
@@ -29,6 +30,8 @@ HTML, CSS y JavaScript sin instalación ni compilación. Se sube tal cual a GitH
 | `supabase/01_equipos.sql` | Tablas y permisos, tal como están en el proyecto `hermes` de Supabase |
 | `supabase/03_chat_y_notas.sql` | Mensajes, lecturas, notas y sus versiones, con sus permisos |
 | `supabase/02_suscripcion.sql` | Quién tiene la suscripción al día. Sin suscripción, el equipo puede ver y bajar, pero no cambiar |
+| `supabase/04_archivos.sql` | El lugar privado para los archivos del chat, sus permisos y sus topes |
+| `supabase/functions/archivos/` | Borra los archivos que quedaron sin dueño: equipos borrados y subidas que nunca se mandaron. `verify_jwt` apagado porque controla la cuenta por su lado |
 | `supabase/functions/plan/` | Habla con Polar, que cobra. Se publica en Supabase como la función `plan`, con `verify_jwt` apagado porque controla la cuenta por su lado |
 
 ## Cosas para saber
@@ -39,6 +42,8 @@ HTML, CSS y JavaScript sin instalación ni compilación. Se sube tal cual a GitH
 - **Chat:** el servidor firma cada mensaje con la cuenta que lo manda; nadie puede escribir en nombre de otro. Las charlas de a dos solo les llegan a esas dos personas. Cada persona puede mandar hasta 20 mensajes cada 10 segundos.
 - **Notas en vivo:** cada cambio se manda sobre la última versión que se conoce. Si otra persona se adelantó, el servidor devuelve lo que falta, se acomoda lo propio encima y se manda de nuevo. Si se corta internet, lo escrito queda en el dispositivo y sale cuando vuelve. Se guarda una versión cada 10 minutos de trabajo.
 - **Reuniones y ausencias:** las reuniones son filas de `items` (tipo `events`) y las ausencias van en cada persona. El aviso sale 10 minutos antes y solo con Hermes abierto.
+- **Archivos:** 25 MB cada uno, 10 por mensaje y 500 MB por equipo. Solo los ve quien puede leer esa charla, con enlaces que vencen en una hora. De cada foto se guarda además una vista previa liviana, que es la que se baja en la charla.
+- **Lugar para archivos:** Supabase gratis da 1 GB entre todos los equipos, y Hermes deja de aceptar archivos a los 900 MB para no trabar el resto. Con unos pocos equipos que manden mucho hay que pasar al plan pago y subir los topes en `private.space()`.
 - **Límites de Supabase gratis:** 200 personas conectadas a la vez y 2 millones de mensajes en vivo por mes, sumando todos los equipos. Los cursores de las notas y el «está escribiendo» también cuentan.
 - **Permisos:** cada equipo ve únicamente lo suyo. Se entra con el enlace de invitación, que cambia solo cuando alguien sale. La clave de `app/cloud.js` es pública a propósito: lo que protege son los permisos del SQL.
 - **Logo:** está en `shared/logo.js`. La carga anima cada pieza de `mark` (una por cada `Z`) y cada letra de `letters`. También está copiado en el ícono de las dos `index.html`.
