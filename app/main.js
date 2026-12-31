@@ -52,11 +52,9 @@ addEventListener('hashchange', () => inviteIn() ? openAccount() : go(location.ha
 document.fonts?.ready.then(() => ui.view === 'gantt' && VIEWS.gantt.links());
 let today0 = D.today(); setInterval(() => { if (D.today() !== today0) { today0 = D.today(); draw(); } }, 60000);
 
-/* Desde la página puede llegar un pedido: qué se entrega y cuándo. Si no hay nada guardado, se abre el ejemplo */
-let ask = null; try { ask = JSON.parse(sessionStorage.getItem('hermes:ask')); sessionStorage.removeItem('hermes:ask'); } catch { }
-Cloud.boot(); const fromInvite = inviteIn(), fromMail = /access_token|error_description/.test(location.hash);
-const fromNew = location.hash === '#nuevo', isAsk = ask && typeof ask.name === 'string' && ask.name.trim() && Number.isFinite(ask.due);
-if (!S || (S.sample && isAsk)) { S = isAsk ? H.blank() : H.sample(); if (!isAsk) S.cur = 'app'; H.save(S); }
-ui.view = VIEWS[location.hash.slice(1)] ? location.hash.slice(1) : 'board'; draw({ fresh: true }); hello(); Cloud.start(); if (isAsk) { addProject(ask.name.trim().slice(0, 120), Math.max(D.today(), Math.round(ask.due)), true); undoStack = undoStack.slice(-1); }
-if (fromNew) { history.replaceState(null, '', '#board'); ui.clean = S.sample; openProject(); }
+/* Al abrir: lo guardado o, si no hay nada, el ejemplo. Desde la página se puede llegar a iniciar sesión, a un proyecto nuevo o con una invitación */
+Cloud.boot(); const at = location.hash.slice(1), fromInvite = inviteIn(), fromMail = /access_token|error_description/.test(at);
+if (!S) { S = H.sample(); S.cur = 'app'; H.save(S); }
+ui.view = VIEWS[at] ? at : 'board'; if (/^(nuevo|entrar)$/.test(at)) history.replaceState(null, '', '#board'); draw({ fresh: true }); hello(); Cloud.start();
+if (at === 'nuevo') { ui.clean = S.sample; openProject(); } if (at === 'entrar' && !Cloud.team) openAccount('', true);
 if (fromInvite) openAccount(); else if (fromMail) Cloud.client().then(() => { history.replaceState(null, '', '#board'); if (dlgKind !== 'acc') openAccount(L('Tu mail quedó confirmado. Entrá para seguir.', 'Your email is confirmed. Sign in to continue.')); }).catch(() => { });

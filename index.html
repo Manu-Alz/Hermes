@@ -9,28 +9,24 @@
 </head><body>
 <header class="head" id="head-bar"><a class="logo" href="#stage" aria-label="Hermes"><svg data-lockup></svg></a>
   <nav class="in" aria-label="Principal" data-en-aria-label="Main"><a href="#vistas" data-en="Five views">Cinco vistas</a><a href="#atrasos" data-en="Delays">Atrasos</a><a href="#preguntas" data-en="Questions">Preguntas</a></nav>
-  <div class="right in"><button class="lang" id="lang" type="button"></button><a class="btn go" href="app/index.html" data-en="Open Hermes">Abrir Hermes</a></div></header>
+  <div class="right in"><button class="lang" id="lang" type="button"></button><a class="btn go" id="enter" href="app/index.html#entrar" data-en="Sign in">Iniciar sesión</a></div></header>
 <main>
 <div class="stage" id="stage"><div class="pin">
 <section class="hero"><canvas id="c" aria-hidden="true"></canvas>
-  <div class="copy"><h1 class="in" style="--i:1" data-en="From idea to delivered">De la idea a la entrega</h1><p class="sub in" style="--i:2" data-en="Hermes brings your team's tasks, dates and progress together.">Hermes junta las tareas, las fechas y los avances de tu equipo.</p><div class="acts in" style="--i:3"><a class="btn go" href="app/index.html#nuevo" data-en="Plan my project">Armar mi plan</a><a class="btn" href="#equipo" data-en="See how it works">Ver cómo funciona</a></div></div>
+  <div class="copy"><h1 class="in" style="--i:1" data-en="From idea to delivered">De la idea a la entrega</h1><p class="sub in" style="--i:2" data-en="Hermes brings your team's tasks, dates and progress together.">Hermes junta las tareas, las fechas y los avances de tu equipo.</p><div class="acts in" style="--i:3"><a class="btn go" href="app/index.html#nuevo" data-en="Plan my project">Armar mi plan</a><a class="btn" href="#vistas" data-en="See how it works">Ver cómo funciona</a></div></div>
   <div class="win in" style="--i:4" id="win">
     <div class="view"><div class="film" id="film" aria-hidden="true"></div></div>
     <div class="time" id="time"><div class="tick" id="tick"></div><div class="tracks" id="tracks"></div><div class="hand" id="head"></div><input id="scrub" type="range" min="0" max="8" step="0.01" value="0" aria-label="Moverse por la semana" data-en-aria-label="Move through the week"></div>
   </div></section>
-<section class="next" id="equipo" aria-labelledby="t2">
-  <div class="top"><h2 id="t2" class="e" data-en="Everyone on the same line">Todos en la misma línea</h2><p class="e" style="--i:1" data-en="Everything comes from the same tasks. When something changes, everyone sees it.">Todo sale de las mismas tareas. Cuando algo cambia, lo ven todos.</p></div>
-  <ul class="cols"><li class="e" style="--i:2"><b data-en="Board">Tablero</b><span data-en="What is left, who has it and how it is going.">Qué falta, quién lo tiene y en qué anda.</span></li><li class="e" style="--i:3"><b>Gantt</b><span data-en="How long each step takes and which one waits for which.">Cuánto dura cada paso y cuál espera a&nbsp;cuál.</span></li><li class="e" style="--i:4"><b data-en="Activity">Actividad</b><span data-en="Every change as it happens, with who made it.">Cada cambio al momento, con quién lo&nbsp;hizo.</span></li></ul>
-</section></div></div>
-<section id="vistas" class="views" aria-labelledby="t-v">
-  <div class="box"><h2 class="ttl" id="t-v" data-en="Add a task once. <span>Hermes shows it five ways, depending on what you need to know.</span>">Cargás cada tarea una vez. <span>Hermes la muestra de cinco maneras, según lo que necesites saber.</span></h2></div>
-  <div class="run" id="run"><div class="vpin box"><ol class="qs" id="qs"></ol><div class="vs" id="vs" aria-hidden="true"><div class="lays" id="lays"></div><div class="mts" id="mts"></div></div></div></div>
-</section>
+<section id="vistas" class="views" aria-labelledby="t-v"><div class="vpin box">
+  <div class="side"><h2 id="t-v" data-en="Add a task once. See it five ways.">Cargás la tarea una vez. La ves de cinco maneras.</h2><ol class="qs" id="qs"></ol></div>
+  <div class="vs" id="vs" aria-hidden="true"><div class="lays" id="lays"></div><div class="mts" id="mts"></div></div></div></section>
+</div></div>
 
 <section id="atrasos" class="box delay" aria-labelledby="t-d">
-  <h2 class="ttl" id="t-d" data-en="When one step slips, the rest adjusts. <span>Try it: delay the copy and see what happens to the delivery date.</span>">Si un paso se atrasa, el resto se acomoda. <span>Probalo: atrasá los textos y mirá qué pasa con la entrega.</span></h2>
-  <div class="panel"><div class="ctl"><label for="k" id="kl"></label><input type="range" id="k" min="0" max="6" step="1" value="0"></div>
-    <div class="mini" id="mini" aria-hidden="true"></div><p class="res" id="res" role="status"></p></div>
+  <h2 class="ttl" id="t-d" data-en="When one step slips, the rest adjusts. <span>Drag the end of the copy and see where delivery lands.</span>">Si un paso se atrasa, el resto se acomoda. <span>Arrastrá el final de los textos y mirá dónde cae la entrega.</span></h2>
+  <div class="slip"><div class="chart"><div class="wk" id="wk" aria-hidden="true"></div><div class="mini" id="mini"></div><i class="fall" id="fall" aria-hidden="true"></i></div>
+    <div class="res" id="res" role="status"></div></div>
 </section>
 
 <section id="preguntas" class="box faq" aria-labelledby="t-q">
@@ -43,12 +39,10 @@
   </div>
 </section>
 </main>
-<footer class="foot" id="foot"><canvas id="g" aria-hidden="true"></canvas><div class="box">
-  <h2 data-en="What do you need to deliver?">¿Qué tenés que entregar?</h2><form id="f" novalidate><label class="vh" for="what" data-en="What do you need to deliver?">¿Qué tenés que entregar?</label><input id="what" maxlength="120" autocomplete="off" placeholder="¿Qué tenés que entregar?" data-en-placeholder="What do you need to deliver?">
-      <div class="when"><span id="wl" data-en="By when?">¿Para cuándo?</span><div class="opts" role="group" aria-labelledby="wl"><button type="button" class="chip" data-d="7" aria-pressed="false" data-en="1 week">1 semana</button><button type="button" class="chip" data-d="14" aria-pressed="true" data-en="2 weeks">2 semanas</button><button type="button" class="chip" data-d="30" aria-pressed="false" data-en="1 month">1 mes</button><label class="chip date"><span id="dl" data-en="Pick a date">Otra fecha</span><input type="date" id="date" aria-label="Elegir la fecha" data-en-aria-label="Pick the date"></label></div>
-      <button class="btn go"><span data-en="Lay out the plan">Armar el plan</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12.5 5.5 19 12l-6.5 6.5"/></svg></button></div></form>
-  
-  <div class="end"><a class="logo" href="#stage" aria-label="Hermes"><svg data-lockup></svg></a><p data-en="Launching something? <a href='https://manu-alz.github.io/Aeronym/'>Aeronym</a> makes the film, the website and the ads.">¿Tenés un lanzamiento? <a href="https://manu-alz.github.io/Aeronym/">Aeronym</a> hace el video, la web y los anuncios.</p></div>
-</div></footer>
-<script src="shared/store.js"></script><script src="shared/logo.js"></script><script src="shared/trip.js"></script><script src="page.js"></script><script src="hero.js"></script>
+<footer class="foot" id="foot"><canvas id="g" aria-hidden="true"></canvas>
+  <div class="ft"><div class="brand"><a class="logo" href="#stage" aria-label="Hermes, volver arriba" data-en-aria-label="Hermes, back to top"><svg data-lockup></svg></a><h2 data-en="What do you need to deliver?">¿Qué tenés que entregar?</h2><a class="btn go" href="app/index.html#nuevo" data-en="Plan my project">Armar mi plan</a></div>
+    <nav class="maps" aria-label="Pie de página" data-en-aria-label="Footer"><div><h3 data-en="The page">La página</h3><ul><li><a href="#vistas" data-en="Five views">Cinco vistas</a></li><li><a href="#atrasos" data-en="Delays">Atrasos</a></li><li><a href="#preguntas" data-en="Questions">Preguntas</a></li></ul></div><div><h3 data-en="The app">La app</h3><ul><li><a href="app/index.html#entrar" data-en="Sign in">Iniciar sesión</a></li><li><a href="app/index.html#board" data-en="Board">Tablero</a></li><li><a href="app/index.html#gantt">Gantt</a></li></ul></div></nav></div>
+  <div class="legal"><p data-en="Launching something? <a href='https://manu-alz.github.io/Aeronym/'>Aeronym</a> makes the film, the website and the ads.">¿Tenés un lanzamiento? <a href="https://manu-alz.github.io/Aeronym/">Aeronym</a> hace el video, la web y los anuncios.</p><p>© <span id="yr">2026</span> Hermes</p></div>
+</footer>
+<script src="shared/store.js"></script><script src="shared/logo.js"></script><script src="page.js"></script><script src="beam.js"></script><script src="hero.js"></script><script src="foot.js"></script>
 </body></html>

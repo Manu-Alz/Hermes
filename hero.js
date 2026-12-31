@@ -1,41 +1,16 @@
 /* La portada: un rayo cae sobre el panel. Es la línea de tiempo de "ideas", con el tablero de Hermes en lugar del video.
-   La cabeza recorre la semana: las tareas de cada uno se encienden y el tablero las mueve de columna. */
+   La cabeza recorre la semana: las tareas de cada uno se encienden y el tablero las mueve de columna.
+   Al bajar, ese mismo panel sube y sus tarjetas pasan a ser las de las cinco vistas. El rayo lo sigue. */
 (() => {
 const $ = i => document.getElementById(i), root = document.documentElement, still = matchMedia('(prefers-reduced-motion: reduce)').matches, wait = ms => new Promise(r => setTimeout(r, ms));
 
-/* ---- El rayo. bx, y: dónde golpea, en píxeles desde arriba a la izquierda · k: cuánto cayó ---- */
-const Beam = cv => {
-  const gl = cv.getContext('webgl2', { antialias: false, alpha: false }); let d = 1, q = 1, slow = 0, was = 0, ok = !!gl; if (!gl) { cv.hidden = true; return { size() {}, draw() {} }; }
-  const FS = `#version 300 es
-precision highp float; out vec4 o; uniform vec2 uR,uB; uniform float uT,uK;
-float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
-float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*f*(f*(f*6.-15.)+10.);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
-float fb(vec2 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*n(p);p=mat2(1.6,1.2,-1.2,1.6)*p+7.;a*=.5;}return s;}
-void main(){
-  vec2 p=(gl_FragCoord.xy-uB)/uR.y; float x=p.x, y=p.y, ax=abs(x);
-  float w=fb(vec2(x*3.2+uT*.05,y*1.5+uT*.16)), s=fb(vec2(x*5.+w*1.6,y*2.2+uT*.34)), top=max(0.,y);
-  float fall=smoothstep(1.-uK*1.25,1.-uK*1.25+.22,y), hit=smoothstep(.62,1.,uK);         // el haz baja y después golpea
-  float len=mix(.55,1.,exp(-top*1.2));
-  float core=exp(-ax*330.)*1.5+exp(-ax*95.)*.55, body=exp(-ax*17.)*(.10+.85*s*s), wide=exp(-ax*5.2)*w*w*.34;
-  float I=(core+body+wide)*len*fall;
-  I+=(exp(-top*60.)*exp(-ax*3.4)*.75+exp(-top*(15.-6.*s))*exp(-ax*(3.8+2.*w))*(.12+1.25*s*s)+exp(-top*5.2)*exp(-ax*3.)*w*w*.42)*hit;
-  vec3 deep=vec3(.62,.07,.02), hot=vec3(1.,.36,.10), pale=vec3(1.,.86,.72);
-  vec3 col=mix(deep,hot,smoothstep(0.,.34,I))*I*1.25+pale*pow(I,1.9)*.75;
-  col+=vec3(.034,.030,.029); col=1.-exp(-col*1.35); col+=(h(gl_FragCoord.xy+fract(uT)*61.)-.5)*.020; o=vec4(col,1.);
-}`;
-  const sh = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(x)); return x; }, P = gl.createProgram(); gl.attachShader(P, sh(gl.VERTEX_SHADER, '#version 300 es\nin vec2 a;void main(){gl_Position=vec4(a,0.,1.);}')); gl.attachShader(P, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(P); gl.useProgram(P); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-  const u = Object.fromEntries(['uR', 'uB', 'uT', 'uK'].map(n => [n, gl.getUniformLocation(P, n)])); cv.addEventListener('webglcontextlost', e => { e.preventDefault(); ok = false; cv.hidden = true; });
-  const size = () => { d = Math.min(devicePixelRatio || 1, 1.5) * q; cv.width = cv.clientWidth * d; cv.height = cv.clientHeight * d; gl.viewport(0, 0, cv.width, cv.height); };
-  const watch = t => { const e = t - was; was = t; slow = e > .027 && e < .25 ? slow + 1 : Math.max(0, slow - 1); if (slow > 24 && q > .4) { q *= .7; slow = 0; size(); } };   // si el equipo no da, baja la resolución de la luz
-  return { size, draw(bx, y, k, t) { if (!ok) return; watch(t); gl.uniform2f(u.uR, cv.width, cv.height); gl.uniform2f(u.uB, bx * d, (cv.clientHeight - y) * d); gl.uniform1f(u.uT, t); gl.uniform1f(u.uK, k); gl.drawArrays(gl.TRIANGLES, 0, 3); } };
-};
 const beamX = W => W < 860 ? W * .955 : W * .735;
 
-/* ---- La semana: quién hace qué, y desde y hasta cuándo (8 = viernes al final) ---- */
-const WEEK = [['Ana', [[0, 2.3, L('Mensaje', 'Message')], [2.3, 4.5, L('Textos', 'Copy')], [4.5, 6.4, L('Revisión', 'Review')], [6.4, 8, L('Publicar', 'Publish')]]], ['Bruno', [[1.2, 5, L('Página web', 'Web page')], [5, 8, L('Correcciones', 'Changes')]]], ['Carla', [[2.3, 4.2, L('Fotos', 'Photos')], [4.2, 6.1, 'Video'], [6.1, 8, L('Mails', 'Emails')]]]], END = 8;
+/* ---- La semana: quién hace qué, desde y hasta cuándo (8 = viernes al final) y qué tarea es en las cinco vistas ---- */
+const WEEK = [['Ana', [[0, 2.3, L('Mensaje', 'Message'), 0], [2.3, 4.5, L('Textos', 'Copy'), 2], [4.5, 6.4, L('Revisión', 'Review'), 5], [6.4, 8, L('Publicar', 'Publish')]]], ['Bruno', [[1.2, 5, L('Página web', 'Web page'), 3], [5, 8, L('Correcciones', 'Changes'), 6]]], ['Carla', [[2.3, 4.2, L('Fotos', 'Photos'), 1], [4.2, 6.1, 'Video', 4], [6.1, 8, L('Mails', 'Emails'), 7]]]], END = 8;
 $('tick').innerHTML = [0, 1, 2, 3, 4].map(i => `<span>${H.D.wd(4 + i)}</span>`).join('');
 $('tracks').innerHTML = WEEK.map(([n, l]) => `<div class="trk"><b>${n}</b>${l[0][0] ? `<i class="gap" style="flex:${l[0][0]} 1 0"></i>` : ''}${l.map(([a, b, t]) => `<i class="clip" data-a="${a}" data-b="${b}" style="flex:${b - a} 1 0">${t}</i>`).join('')}</div>`).join('');
-const TK = WEEK.flatMap(([n, l]) => l.map(([a, b, t]) => ({ n, a, b, t }))).sort((x, y) => x.a - y.a || x.b - y.b), clips = [...document.querySelectorAll('.clip')], scrub = $('scrub'), COL = ['todo', 'doing', 'review', 'done'];
+const TK = WEEK.flatMap(([n, l]) => l.map(([a, b, t, to]) => ({ n, a, b, t, to }))).sort((x, y) => x.a - y.a || x.b - y.b), clips = [...document.querySelectorAll('.clip')], scrub = $('scrub'), COL = ['todo', 'doing', 'review', 'done'];
 $('film').innerHTML = COL.map((c, i) => `<div class="fc" style="--c:${i}"><b>${H.stName(c)}</b><span></span></div>`).join('') + TK.map(t => `<div class="fk"><em>${t.t}</em><small>${H.ini(t.n)}</small></div>`).join('');
 const cards = [...document.querySelectorAll('.fk')], heads = [...document.querySelectorAll('.fc span')]; let key = '';
 const board = (T, small) => {
@@ -43,26 +18,46 @@ const board = (T, small) => {
   ord.forEach(i => { const s = st[i], c = small && s === 3 ? 2 : s; cards[i].style.setProperty('--x', c); cards[i].style.setProperty('--y', n[s]++); cards[i].className = 'fk s' + s; }); heads.forEach((h, i) => { h.textContent = n[i] || ''; });
 };
 
-const cv = $('c'), beam = Beam(cv), win = $('win'), trip = Trip({ span: 1.9, there: .02, past: 2, to: '#equipo' }), stage = $('stage');
-let born = 0, T = still ? 5.6 : 0, drag = false, px = 0, sx = 0, last = 0, top = 0, W, HH, g = 0; const ease = t => t < .5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
+const cv = $('c'), beam = Beam(cv), win = $('win'), stage = $('stage'), pin = stage.firstElementChild, copy = document.querySelector('.copy'), inner = [document.querySelector('.view'), $('time')], side = document.querySelector('.side'), vs = $('vs'), lays = $('lays'), V = window.Vistas;
+/* LEAD: pantallas de scroll que dura el paso de la portada a las vistas · SPAN: las que duran las cinco vistas */
+const LEAD = 1, SPAN = 3.2, cl = v => Math.max(0, Math.min(1, v)), ease = t => t < .5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2, mix = (a, b, t) => a + (b - a) * t;
+let born = 0, T = still ? 5.6 : 0, drag = false, px = 0, sx = 0, last = 0, W, HH, pos = 0, g = 0, bx = 0, R0, R1, from = null, spots, view = 0, flow = false;
 scrub.addEventListener('input', () => { T = +scrub.value; if (still) ui(); }); scrub.addEventListener('pointerdown', () => drag = true); ['pointerup', 'pointercancel'].forEach(e => addEventListener(e, () => drag = false)); addEventListener('pointermove', e => { px = e.clientX / innerWidth * 2 - 1; }, { passive: true });
 const ui = () => { board(T, W < 860); $('head').style.transform = `translateX(${T / END * scrub.clientWidth}px)`; clips.forEach(c => c.classList.toggle('on', T >= +c.dataset.a && T < +c.dataset.b)); if (!drag) scrub.value = T; const d = Math.min(4, T / 2 + .25 | 0); scrub.setAttribute('aria-valuetext', H.D.long(4 + d).split(' ')[0]); };
-const size = () => { W = cv.clientWidth; HH = cv.clientHeight; beam.size(); top = win.offsetTop; if (still) draw(9e3); };
+const rect = e => { const a = e.getBoundingClientRect(), b = pin.getBoundingClientRect(); return [a.left - b.left, a.top - b.top, a.width, a.height]; }, loose = () => { win.style.cssText = ''; };
+const size = () => { W = cv.clientWidth; HH = cv.clientHeight; beam.size(); loose(); R0 = [win.offsetLeft, win.offsetTop, win.offsetWidth, win.offsetHeight]; R1 = rect(vs); spots = V.spots(); from = null; bx = 0; if (still) draw(9e3); };
+/* Dónde está cada tarjeta de la portada, para que salga de ahí */
+const grab = () => { ui(); from = []; TK.forEach((t, i) => { if (t.to != null) from[t.to] = rect(cards[i].firstChild); }); };
+const morph = () => {
+  if (g > 0 && (!from || g < .1)) { loose(); grab(); }
+  const e = ease(cl((g - .1) / .76)), on = g > 0 && g < 1; root.classList.toggle('there', g > 0); root.classList.toggle('views-on', g > .7);
+  if (g > .1) { const r = R0.map((v, i) => mix(v, R1[i], e)), q = 16 * e; win.style.cssText = `position:absolute;margin:0;transition:none;transform:none;left:${r[0]}px;top:${r[1]}px;width:${r[2]}px;height:${r[3]}px;border-radius:16px 16px ${q}px ${q}px`; } else loose();
+  inner.forEach(n => { n.style.opacity = g ? 1 - cl(g / .2) : ''; n.style.visibility = g >= .2 ? 'hidden' : ''; }); copy.style.cssText = g ? `opacity:${1 - cl(g / .38)};transform:translateY(${-g * 120}px);${g > .38 ? 'visibility:hidden' : ''}` : '';
+  side.style.cssText = `opacity:${cl((g - .7) / .24)};transform:translateX(${(1 - ease(cl((g - .66) / .34))) * -28}px)`; lays.style.opacity = cl((g - .74) / .22);
+  if (on) { flow = true; vs.classList.add('flow'); vs.style.setProperty('--f', cl((g - .4) / .25)); V.els.forEach((c, n) => { const a = from[n], b = spots[n], k = ease(cl((g - .1 - n * .012) / .72)); c.style.opacity = cl(g / .12); c.style.transform = `translate(${mix(a[0] - R1[0], b[0], k)}px,${mix(a[1] - R1[1], b[1], k)}px)`; c.style.width = mix(a[2], b[2], k) + 'px'; c.style.height = mix(a[3], b[3], k) + 'px'; }); }
+  else if (flow) { flow = false; vs.classList.remove('flow'); V.els.forEach(c => { c.style.opacity = ''; }); V.show(view, true); }
+  return mix(R0[1], R1[1], e);
+};
 function draw(now) {
   const dt = Math.min(.6, (now - last) / 1000); last = now; if (!still && scrollY > stage.offsetHeight) return;            // fuera de la vista no gasta batería
-  sx += (px - sx) * (1 - Math.exp(-dt * 2.4)); const k = still ? 1 : born ? Math.min(1, (now - born) / 1900) : 0, bx = beamX(W) + (W < 860 ? 0 : sx * W * .035); trip.tick(dt); let y = top;
-  if (!still) { const go = trip.p > (root.classList.contains('go') ? .28 : .4); root.classList.toggle('go', go); if (go) root.classList.add('held'); g = Math.max(0, Math.min(1, g + (go ? dt / 1.5 : -dt / 1.2))); const q = ease(g) * (HH * 1.12 - top); y = top + q; win.style.transition = g ? 'none' : ''; win.style.transform = g ? `translateY(${q}px)` : ''; }   // al bajar, el panel sale y el rayo queda entero
-  beam.draw(bx, y, 1 - (1 - k) ** 2.2, now / 1000); win.style.setProperty('--bx', (bx - win.offsetLeft) / win.offsetWidth * 100 + '%'); if (g < 1) { if (!drag && !still && born) T = (T + dt * .8) % (END + .9); const t = T; T = Math.min(T, END); ui(); T = t; }
+  sx += (px - sx) * (1 - Math.exp(-dt * 2.4)); const k = still ? 1 : born ? Math.min(1, (now - born) / 1900) : 0; let y = R0[1], want = beamX(W) + (W < 860 ? 0 : sx * W * .035);
+  if (!still) {
+    pos += (scrollY - pos) * (1 - Math.exp(-dt * 9)); if (Math.abs(scrollY - pos) < .5) pos = scrollY; g = cl(pos / (LEAD * HH)); const v = cl((pos - LEAD * HH) / (SPAN * HH)), n = Math.min(V.n - 1, v * V.n | 0);
+    if (g < 1) { if (view) V.show(view = 0, true); } else if (n !== view) V.show(view = n); for (let i = 0; i < V.n; i++) V.fill(i, g < 1 ? 0 : cl(v * V.n - i));
+    y = morph(); want = mix(want, W < 860 ? W * .9 : R1[0] + V.hit(view) * R1[2], ease(cl((g - .1) / .76)));
+  }
+  bx = bx && !still ? bx + (want - bx) * (1 - Math.exp(-dt * 6)) : want; const l = parseFloat(win.style.left) || R0[0], w = parseFloat(win.style.width) || R0[2];
+  beam.draw(bx, y, 1 - (1 - k) ** 2.2, now / 1000); win.style.setProperty('--bx', (bx - l) / w * 100 + '%'); if (!g) { if (!drag && !still && born) T = (T + dt * .8) % (END + .9); const t = T; T = Math.min(T, END); ui(); T = t; }
 }
-size(); addEventListener('resize', size); document.fonts.ready.then(size); if (!still) requestAnimationFrame(function loop(n) { requestAnimationFrame(loop); if (!document.hidden) draw(n); });
-
-/* ---- El cierre repite la escena: el rayo cae sobre el campo ---- */
-const g2 = $('g'), foot = $('foot'), f = $('f'); if (g2) { const b2 = Beam(g2); let on = false, t0 = 0; const s2 = () => { b2.size(); if (still) d2(9e3); }, d2 = n => { const w = g2.clientWidth, a = f.getBoundingClientRect(), b = foot.getBoundingClientRect(), bx = beamX(w), k = still ? 1 : Math.min(1, (n - t0) / 1900); b2.draw(bx, a.top - b.top, 1 - (1 - k) ** 2.2, n / 1000); f.style.setProperty('--bx', (bx - f.offsetLeft) / f.offsetWidth * 100 + '%'); };
-  new ResizeObserver(s2).observe(foot); document.fonts.ready.then(s2); if (!still) new IntersectionObserver(([x]) => { const was = on; on = x.isIntersecting; if (on && !was) requestAnimationFrame(function l(n) { if (!on) return; requestAnimationFrame(l); if (!document.hidden) { t0 ||= n; d2(n); } }); if (!on) t0 = 0; }, { rootMargin: '0px 0px -25% 0px' }).observe(foot); }
+if (!still) {
+  root.classList.add('trip'); stage.style.height = (1 + LEAD + SPAN) * 100 + 'svh'; V.pick = i => scrollTo({ top: HH * (LEAD + SPAN * (i + .5) / V.n) });
+  const go = () => scrollTo({ top: HH * (LEAD + .05) }); document.addEventListener('click', e => { if (e.target.closest('a[href="#vistas"]')) { e.preventDefault(); history.replaceState(null, '', '#vistas'); go(); } }); if (location.hash === '#vistas') addEventListener('load', go);
+}
+size(); new ResizeObserver(size).observe(cv); document.fonts.ready.then(size); if (!still) requestAnimationFrame(function loop(n) { requestAnimationFrame(loop); if (!document.hidden) draw(n); });
 
 /* ---- Carga: el logo se arma pluma por pluma y vuela a su lugar. Una vez por visita ---- */
 (async () => {
-  const show = () => { born = performance.now(); T = 0; size(); }; let seen = false; try { seen = sessionStorage.getItem('hermes:hola'); sessionStorage.setItem('hermes:hola', 1); } catch { }
+  const show = () => { born = performance.now(); if (!still) T = 0; size(); }; let seen = false; try { seen = sessionStorage.getItem('hermes:hola'); sessionStorage.setItem('hermes:hola', 1); } catch { }
   if (still || seen) { await Promise.race([document.fonts.ready, wait(1500)]); root.classList.add('ready', 'logo-in'); return show(); }
   const el = document.createElement('div'); el.className = 'loader'; el.setAttribute('role', 'status'); el.setAttribute('aria-label', L('Cargando', 'Loading')); const M = LOGO.mark.split(/(?<=Z)/);
   el.innerHTML = `<div class="loader-bg"></div><div class="loader-in"><svg class="loader-logo" viewBox="0 0 1736 272" aria-hidden="true"><path class="ghost" d="${LOGO.mark}"/>${M.map(d => `<path class="fea" d="${d}"/>`).join('')}<svg x="460" y="0" width="1276" height="272" viewBox="460 0 1276 272" overflow="hidden">${LOGO.letters.map(([x, d]) => `<g transform="translate(${x})"><path class="ltr" fill-rule="evenodd" d="${d}"/></g>`).join('')}</svg></svg></div><i class="loader-bar"></i>`; document.body.append(el);

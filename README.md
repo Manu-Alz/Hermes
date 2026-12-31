@@ -6,8 +6,10 @@ HTML, CSS y JavaScript sin instalación ni compilación. Se abre con doble clic 
 
 | Archivo | Qué es |
 |---|---|
-| `index.html`, `page.css`, `page.js` | La página debajo de la portada: las cinco vistas, el ejemplo de atraso y el pedido que arma el plan |
-| `hero.js`, `shared/trip.js` | La portada (la "Línea de tiempo" de ideas): carga, rayo, tablero animado y segunda escena al bajar. El mismo rayo cierra la página |
+| `index.html`, `page.css`, `page.js` | La página debajo de la portada: las cinco vistas, el ejemplo de atraso y las preguntas |
+| `beam.js` | El rayo, dibujado con WebGL. Lo usan la portada y el pie |
+| `hero.js` | La portada (la "Línea de tiempo" de ideas): carga, tablero animado y el paso a las cinco vistas al bajar, con el panel y sus tarjetas transformándose. `LEAD` y `SPAN` son cuánto scroll dura cada parte |
+| `foot.js` | El pie: el rayo cae en el horizonte y se refleja en el agua |
 | `shared/store.js` | Datos, fechas, plan automático, corrimiento de fechas, ejemplo y guardado |
 | `shared/base.css`, `shared/logo.js` | Colores, botones y logo |
 | `app/` | La app: un archivo por vista (`board`, `calendar`, `gantt`, `stats`, `activity`), más `dialogs`, `ui` y `main` |
