@@ -12,6 +12,8 @@ HTML, CSS y JavaScript sin instalación ni compilación. Se sube tal cual a GitH
 | `foot.js` | El pie: una lámina plana en píxeles con tramado, del estilo de Aeronym. `ink` son los seis tonos |
 | `guia.html`, `shared/guide.js`, `shared/guide.css` | La guía de uso. El texto está una sola vez, en `guia.html`: la app lo pide y lo muestra en su ventana |
 | `shared/store.js` | Datos, fechas, plan automático, corrimiento de fechas y guardado |
+| `shared/plans.js` | Nombres y precios de los planes, y si se muestran en la página (`on`) |
+| `app/plan.js` | La suscripción en la app: elegir plan, cancelar, avisos y qué pasa cuando termina |
 | `shared/base.css`, `shared/logo.js` | Colores, materiales (`--glass`, `--card`, `--edge`), luz sobre los paneles (`--rim`, `--spill`), botones y logo |
 | `app/` | La app: un archivo por vista (`today` es Mi día, `board`, `calendar`, `gantt`, `stats`, `activity`), más `dialogs`, `ui` y `main` |
 | `app/list.js` | El tablero en forma de lista, con los cambios en grupo |
@@ -20,6 +22,8 @@ HTML, CSS y JavaScript sin instalación ni compilación. Se sube tal cual a GitH
 | `app/task.js`, `app/task.css` | La ficha de una tarea, con su propio calendario para las fechas |
 | `app/cloud.js` | La entrada (`gate`), cuentas, equipos, invitaciones y cambios en vivo |
 | `supabase/01_equipos.sql` | Tablas y permisos, tal como están en el proyecto `hermes` de Supabase |
+| `supabase/02_suscripcion.sql` | Quién tiene la suscripción al día. Sin suscripción, el equipo puede ver y bajar, pero no cambiar |
+| `supabase/functions/plan/` | Habla con Polar, que cobra. Se publica en Supabase como la función `plan`, con `verify_jwt` apagado porque controla la cuenta por su lado |
 
 ## Cosas para saber
 
@@ -43,3 +47,19 @@ HTML, CSS y JavaScript sin instalación ni compilación. Se sube tal cual a GitH
 1. **Authentication → URL Configuration:** en *Site URL*, `https://manu-alz.github.io/Hermes/`; en *Redirect URLs*, `https://manu-alz.github.io/Hermes/app/index.html`. Va con `index.html` porque los mails mandan ahí; la app acorta la dirección al abrirse.
 2. **Authentication → Emails → SMTP:** conectar un servicio de mail propio. Mientras no esté, Supabase solo le escribe a los integrantes de la organización, así que nadie más puede confirmar su cuenta ni recuperar la contraseña.
 3. El plan gratis pausa el proyecto si pasa un tiempo sin uso. Se reactiva desde el panel.
+
+## La suscripción
+
+Una semana gratis con la tarjeta puesta; después se renueva todos los meses hasta que se cancele. La paga quien creó el equipo, y cobra [Polar](https://polar.sh): la tarjeta nunca pasa por Hermes.
+
+**Está apagada** hasta que haya una cuenta de Polar: todos usan Hermes como siempre y la página no muestra precios. Para prenderla:
+
+1. Crear la cuenta en Polar y completar lo que pide para cobrar (identidad, cuenta donde recibir el dinero, mail de soporte).
+2. En Polar, crear una clave de acceso con permisos de `organizations`, `products`, `webhooks`, `checkouts`, `subscriptions` y `customer_sessions` (leer y escribir). Guardarla en Supabase, Edge Functions, Secrets, con el nombre `POLAR_TOKEN`. Nunca en este repositorio.
+3. Poner una clave cualquiera en `private.cobro.llave` y llamar una vez a `/plan/preparar` con `{"llave":"…"}`. Crea en Polar los dos planes y los avisos, y borra esa clave sola.
+4. Probar el recorrido entero. Polar tiene un modo de prueba (sandbox), con cuenta y clave aparte.
+5. Prender `private.cobro.activa` en Supabase y `on` en `shared/plans.js`.
+
+**Cambiar un precio:** va en tres lugares: `shared/plans.js` (dólares), `PLANES` en `supabase/functions/plan/index.ts` (centavos) y el producto en Polar. Quien ya está suscripto sigue pagando lo que pagaba.
+
+**Regalar Hermes a un equipo:** se agrega a `private.gifts`. Los equipos que existían el 31 de diciembre de 2026 ya están ahí. Los que se crean mientras los pagos están apagados no: al prenderlos les va a pedir que elijan un plan, así que hay que sumarlos antes si se quiere que sigan gratis.
