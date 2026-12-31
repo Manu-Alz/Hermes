@@ -7,11 +7,11 @@ HTML, CSS y JavaScript sin instalación ni compilación. Se abre con doble clic 
 | Archivo | Qué es |
 |---|---|
 | `index.html`, `page.css`, `page.js` | La página debajo de la portada: las cinco vistas, el ejemplo de atraso y las preguntas |
-| `beam.js` | El rayo, dibujado con WebGL. Lo usan la portada y la entrada de la app |
+| `beam.js` | El rayo, dibujado con WebGL. Lo usan la portada, el ejemplo de atraso y la entrada de la app |
 | `hero.js` | La portada (la "Línea de tiempo" de ideas): carga, tablero animado y el paso a las cinco vistas al bajar, con el panel y sus tarjetas transformándose. `LEAD` y `SPAN` son cuánto scroll dura cada parte |
 | `foot.js` | El pie: una lámina plana en píxeles con tramado, del estilo de Aeronym. `ink` son los seis tonos |
 | `shared/store.js` | Datos, fechas, plan automático, corrimiento de fechas y guardado |
-| `shared/base.css`, `shared/logo.js` | Colores, botones y logo |
+| `shared/base.css`, `shared/logo.js` | Colores, materiales (`--glass`, `--card`, `--edge`), luz sobre los paneles (`--rim`, `--spill`), botones y logo |
 | `app/` | La app: un archivo por vista (`board`, `calendar`, `gantt`, `stats`, `activity`), más `dialogs`, `ui` y `main` |
 | `app/cloud.js` | La entrada (`gate`), cuentas, equipos, invitaciones y cambios en vivo |
 | `supabase/01_equipos.sql` | Tablas y permisos, tal como están en el proyecto `hermes` de Supabase |
