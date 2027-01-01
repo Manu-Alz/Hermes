@@ -2,10 +2,14 @@
 (() => {
 const { D, glyph, stName, esc } = H, $ = q => document.querySelector(q), $$ = q => [...document.querySelectorAll(q)], T = D.today(); H.translate(); if (H.lang === 'en') document.title = 'Hermes: tasks, dates and progress in one place';
 const lg = $('#lang'); lg.textContent = H.lang === 'es' ? 'EN' : 'ES'; lg.setAttribute('aria-label', H.lang === 'es' ? 'View in English' : 'Ver en español'); lg.onclick = () => H.setLang(H.lang === 'es' ? 'en' : 'es');
-/* Precios: se ven cuando el cobro está andando. Las fechas son las de alguien que empieza hoy */
-if (PLANS.on) {
-  $$('[data-cost]').forEach(e => { e.hidden = false; }); $$('[data-price]').forEach(e => { e.textContent = PLANS.money(PLANS[e.dataset.price].price); }); $$('[data-plan]').forEach(a => { a.onclick = () => { try { localStorage.setItem('hermes:plan', a.dataset.plan); } catch { } }; });
-  const end = T + PLANS.days; $('#days').innerHTML = [[L('Hoy', 'Today'), L('Ponés la tarjeta y empezás. No se cobra nada.', 'You add your card and start. Nothing is charged.')], [D.long(end - PLANS.warn), L('Te avisamos por mail que la semana está por terminar.', 'We email you that the week is about to end.')], [D.long(end), L('Se cobra el primer mes. Si cancelaste antes, no pagás.', 'The first month is charged. If you cancelled before, you pay nothing.')]].map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
+/* Precios: se ven siempre. Mientras no se cobra lo dicen, y con el cobro andando las fechas son las de alguien que empieza hoy */
+$$('[data-price]').forEach(e => { e.textContent = PLANS.money(PLANS[e.dataset.price].price); });
+const dates = l => { $('#days').innerHTML = l.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join(''); };
+if (!PLANS.on) dates([[L('Hoy', 'Today'), L('Usás todo, sin pagar y sin poner la tarjeta.', 'You use everything, with nothing to pay and no card.')], [L('Cuando empecemos a cobrar', 'When we start charging'), L('Elegís un plan y ponés la tarjeta. La primera semana es gratis.', 'You choose a plan and add your card. The first week is free.')], [L('Después', 'After that'), L('Se renueva cada mes. Cancelás cuando quieras.', 'It renews every month. Cancel whenever you want.')]]);
+else {
+  $('#t-p').textContent = L('Una semana gratis, con todo', 'One free week, with everything'); $('#u-p').textContent = L('Después se renueva cada mes, a un precio fijo y con impuestos incluidos. Cancelás cuando quieras.', 'Then it renews every month at a fixed price, taxes included. Cancel whenever you want.'); $$('.pay [data-plan]').forEach(a => { a.textContent = L('Empezar la semana gratis', 'Start my free week'); });
+  $$('[data-cost]').forEach(e => { e.hidden = false; }); $$('[data-free]').forEach(e => e.remove()); if (LEGAL) $('[data-regret]').hidden = false; $$('[data-plan]').forEach(a => { a.onclick = () => { try { localStorage.setItem('hermes:plan', a.dataset.plan); } catch { } }; });
+  const end = T + PLANS.days; dates([[L('Hoy', 'Today'), L('Ponés la tarjeta y empezás. No se cobra nada.', 'You add your card and start. Nothing is charged.')], [D.long(end - PLANS.warn), L('Te avisamos por mail que la semana está por terminar.', 'We email you that the week is about to end.')], [D.long(end), L('Se cobra el primer mes. Si cancelaste antes, no pagás.', 'The first month is charged. If you cancelled before, you pay nothing.')]]);
 }
 
 if (LEGAL) $$('[data-legal]').forEach(e => { e.hidden = false; });
@@ -100,6 +104,18 @@ let was0 = 0, end0 = 0; const quiet = matchMedia('(prefers-reduced-motion: reduc
 let own = false; ['pointerdown', 'keydown'].forEach(e => k.addEventListener(e, () => { own = true; })); k.oninput = slip; slip(); const demo = () => { if (!own) { k.value = 5; slip(); } };
 if (quiet) demo(); else new IntersectionObserver(([x], o) => { if (x.isIntersecting) { o.disconnect(); setTimeout(demo, 700); } }, { threshold: .7 }).observe($('#mini'));
 
+/* ---- Un mensaje que se vuelve tarea, igual que en el chat de la app: el día sale del texto ---- */
+{ const ax = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`, mar = T + ((8 - D.dow(T)) % 7 || 7), av = n => `<span class="av" aria-hidden="true">${H.ini(n)}</span>`, say = L('Falta mandarle los textos al cliente', 'We still need to send the client the copy'), card = (t, w, d, c = '') => `<div class="tcd ${c}"><b>${t}</b><span><time>${d}</time>${av(w)}</span></div>`;
+  $('#tkc').innerHTML = `<h3>${L('Lanzamiento de la web', 'Website launch')}<small>Chat</small></h3><ol><li>${av('Carla')}<div><p><b>Carla</b><time>10:12</time></p><p>${L('El cliente aprobó la portada.', 'The client approved the home page.')}</p></div></li><li>${av('Bruno')}<div><p><b>Bruno</b><time>10:14</time></p><p id="tkm">${say} <mark>${L('el martes', 'on Tuesday')}</mark>.</p><button type="button" class="btn go" id="tkg"></button></div></li></ol>`;
+  $('#tkb').innerHTML = `<h3>${glyph('todo')}${stName('todo')}<small id="tkn"></small></h3><div class="tks"><div class="slot" id="tko"></div>${card(L('Revisar con el cliente', 'Review with the client'), 'Carla', D.short(mar + 1))}${card(L('Preparar los mails', 'Prepare the emails'), 'Bruno', D.short(mar + 3))}</div><p class="vh" role="status" id="tks"></p>`;
+  let on = false; const b = $('#tkg'), o = $('#tko'), set = (v, t) => {
+    on = v; $('#charla').classList.toggle('made', v); $('#tkn').textContent = v ? 3 : 2; b.classList.toggle('go', !v); b.innerHTML = v ? ax('<path d="M8.5 5 4 9.5 8.5 14M4.5 9.5H14a5.5 5.5 0 0 1 0 11h-3"/>') + L('Deshacer', 'Undo') : ax('<path d="m5 12.5 4.5 4.5L19 7.5"/>') + L('Hacer tarea', 'Make a task');
+    o.innerHTML = v ? card(say, 'Ana', D.short(mar), 'new') : `<p>${L('Acá aparece la tarea', 'The task shows up here')}</p>`; if (!t) return; $('#tks').textContent = v ? L(`Tarea creada, para el ${D.long(mar)}.`, `Task created, for ${D.long(mar)}.`) : L('Deshecho.', 'Undone.');
+    /* En el celular la columna queda abajo: se acompaña a la tarjeta hasta que se vea */
+    if (v && o.getBoundingClientRect().bottom > innerHeight - 24) o.scrollIntoView({ block: 'center', behavior: quiet ? 'auto' : 'smooth' });
+    if (v && !quiet) { const c = o.firstElementChild, f = $('#tkm').getBoundingClientRect(), r = c.getBoundingClientRect(); c.animate([{ transform: `translate(${f.left - r.left}px,${f.top - r.top}px)`, opacity: .2 }, { opacity: 1, offset: .35 }, { transform: 'none' }], { duration: 760, easing: 'cubic-bezier(.22,1,.36,1)' }); }
+  }; b.onclick = () => set(!on, true); set(false); }
+
 /* ---- Preguntas: se abre una por vez. La altura se anima y, si se toca a mitad de camino, sigue desde donde está ---- */
 const qs = $$('.qa details'), curve = 'cubic-bezier(.22,1,.36,1)'; qs.forEach(d => {
   const [s, p] = d.children, box = document.createElement('div'); box.className = 'an'; p.replaceWith(box); box.append(p); s.innerHTML = `<span>${s.innerHTML}</span><i aria-hidden="true"></i>`; d.classList.toggle('o', d.open);
@@ -113,8 +129,8 @@ function fold(d, on) {
 /* ---- Al llegar a cada parte ---- */
 if (!quiet) {
   $$('.ttl').forEach(t => { t.innerHTML = t.textContent.trim().split(/\s+/).map((w, i) => `<span class="w"><i style="--i:${i}">${esc(w)}</i></span>`).join(' '); });
-  [$('.reel .under'), $('.delay .under')].forEach(e => { e.classList.add('rv'); e.style.setProperty('--i', 5); }); $('#reel').classList.add('rv'); $$('.cost .under,.pay>*').forEach((e, i) => { e.classList.add('rv'); e.style.setProperty('--i', i ? i - 1 : 5); }); [...$$('.mr'), ...qs].forEach((e, i) => { e.classList.add('rv'); e.style.setProperty('--i', e.matches('details') ? qs.indexOf(e) + 1 : i); });
-  const io = new IntersectionObserver(l => l.forEach(x => { if (x.isIntersecting) { io.unobserve(x.target); x.target.classList.add('seen'); } }), { threshold: .15, rootMargin: '0px 0px -8% 0px' }); [$('.reel .ttl'), $('.reel .under'), $('#reel'), $('.delay .ttl'), $('.delay .under'), $('#mini'), $('.cost .ttl'), $('.cost .under'), $('.pay'), $('.faq .ttl'), $('.qa')].forEach(e => io.observe(e));
+  [$('.reel .under'), $('.delay .under'), $('.talk .under')].forEach(e => { e.classList.add('rv'); e.style.setProperty('--i', 5); }); $$('.tk>*').forEach((e, i) => { e.classList.add('rv'); e.style.setProperty('--i', i * 2); }); $('#reel').classList.add('rv'); $$('.cost .under,.pay>*').forEach((e, i) => { e.classList.add('rv'); e.style.setProperty('--i', i ? i - 1 : 5); }); [...$$('.mr'), ...qs].forEach((e, i) => { e.classList.add('rv'); e.style.setProperty('--i', e.matches('details') ? qs.indexOf(e) + 1 : i); });
+  const io = new IntersectionObserver(l => l.forEach(x => { if (x.isIntersecting) { io.unobserve(x.target); x.target.classList.add('seen'); } }), { threshold: .15, rootMargin: '0px 0px -8% 0px' }); [$('.reel .ttl'), $('.reel .under'), $('#reel'), $('.delay .ttl'), $('.delay .under'), $('#mini'), $('.talk .ttl'), $('.talk .under'), $('#tk'), $('.cost .ttl'), $('.cost .under'), $('.pay'), $('.faq .ttl'), $('.qa')].forEach(e => io.observe(e));
 }
 /* En qué parte de la página estamos: lo marca el menú */
 { const links = $$('.head nav a[href^="#"]').map(a => [a, $(a.getAttribute('href'))]), mark = () => { const y = innerHeight * .45, trip = document.documentElement.classList.contains('trip'); links.forEach(([a, e]) => { const r = e.getBoundingClientRect(), on = r.top < y && r.bottom > y && (e.id !== 'vistas' || !trip || scrollY > innerHeight * .7); a.classList.toggle('at', on); on ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'); }); }; addEventListener('scroll', mark, { passive: true }); mark(); }

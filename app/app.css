@@ -117,3 +117,5 @@ dialog footer{display:flex;justify-content:space-between;gap:8px;margin-top:20px
 #view .hint{margin-top:14px}
 @media(max-height:700px){.gated dialog{top:104px;max-height:calc(100dvh - 116px)}.gated dialog #dlg-in{padding:22px 24px}}
 @media(max-width:350px){#tabs a{font-size:11px;letter-spacing:-.02em}.states{padding:3px;gap:0;grid-template-columns:repeat(5,auto)}.states button{font-size:11px;letter-spacing:-.02em}.bar-r{gap:4px}.v-gantt .bar-r .btn,.v-gantt .seg button{padding:0 8px!important}.bar-r .ppl button{padding:2px}.bar-r .ppl .av{width:26px;height:26px}.v-gantt .seg button{padding:0 9px}}
+/* Sin teclado no hace falta mostrar la tecla del buscador */
+@media(hover:none) and (pointer:coarse){.find kbd{display:none}}

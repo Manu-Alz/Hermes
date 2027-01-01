@@ -6,7 +6,7 @@ HTML, CSS y JavaScript sin instalación ni compilación. Se sube tal cual a GitH
 
 | Archivo | Qué es |
 |---|---|
-| `index.html`, `page.css`, `page.js` | La página debajo de la portada: las cinco vistas, el ejemplo de atraso y las preguntas (se abren de a una, con movimiento) |
+| `index.html`, `page.css`, `page.js` | La página debajo de la portada: las cinco vistas, el ejemplo de atraso, el mensaje que se vuelve tarea, los precios y las preguntas (se abren de a una, con movimiento) |
 | `beam.js` | El rayo, dibujado con WebGL. Lo usan la portada, el ejemplo de atraso y la entrada de la app |
 | `reel.js`, `video/` | El video de la página: dos tamaños (`hermes-1080.mp4` y `hermes-720.mp4` para el celular), la tapa (un cuadro del segundo 14,95) y los subtítulos en español (`hermes.es.vtt`). Arranca solo y sin sonido al llegar a él; tocarlo le pone el volumen. Para cambiarlo, reemplazá los archivos con los mismos nombres y revisá los tiempos de los subtítulos y la duración en `index.html` |
 | `hero.js` | La portada (la "Línea de tiempo" de ideas): carga, tablero animado y el paso a las cinco vistas al bajar, con el panel y sus tarjetas transformándose. `LEAD` y `SPAN` son cuánto scroll dura cada parte |
@@ -14,11 +14,12 @@ HTML, CSS y JavaScript sin instalación ni compilación. Se sube tal cual a GitH
 | `guia.html`, `shared/guide.js`, `shared/guide.css` | La guía de uso. El texto está una sola vez, en `guia.html`: la app lo pide y lo muestra en su ventana |
 | `terminos.html`, `privacidad.html` | Términos y privacidad, en los dos idiomas. El mail de contacto va en `CONTACT`, en `shared/plans.js`: mientras esté vacío, la página publicada no los enlaza |
 | `shared/store.js` | Datos, fechas, plan automático, corrimiento de fechas y guardado |
-| `shared/plans.js` | Nombres y precios de los planes, y si se muestran en la página (`on`) |
+| `shared/plans.js` | Nombres y precios de los planes, y si ya se cobra (`on`) |
 | `app/plan.js` | La suscripción en la app: elegir plan, cancelar, avisos y qué pasa cuando termina |
 | `shared/base.css`, `shared/logo.js` | Colores, materiales (`--glass`, `--card`, `--edge`), luz sobre los paneles (`--rim`, `--spill`), botones y logo |
 | `app/` | La app: un archivo por vista (`today` es Mi día, `board`, `calendar`, `gantt`, `stats`, `activity`), más `dialogs`, `ui` y `main` |
 | `app/list.js` | El tablero en forma de lista, con los cambios en grupo |
+| `app/recap.js` | El resumen de la semana: se arma con las tareas, se retoca y se copia, se comparte o se manda al chat |
 | `app/find.js` | El buscador (`Ctrl+K`), los ajustes, el archivo de proyectos, la copia de un proyecto y las fechas para el calendario |
 | `app/more.css` | Estilos de todo lo anterior |
 | `app/chat.js`, `app/chat.css` | El chat: todo el equipo, uno por proyecto y de a dos. `Api` es lo único que habla con la base para chat y notas |
@@ -81,7 +82,7 @@ HTML, CSS y JavaScript sin instalación ni compilación. Se sube tal cual a GitH
 
 Una semana gratis con la tarjeta puesta; después se renueva todos los meses hasta que se cancele. La paga quien es titular del equipo, y cobra [Polar](https://polar.sh): su formulario se abre encima de la app y la tarjeta nunca pasa por Hermes. Si el formulario no llega a cargar, se sigue en la página de Polar, que al terminar vuelve sola.
 
-**Está apagada** hasta que haya una cuenta de Polar: todos usan Hermes como siempre y la página no muestra precios. Para prenderla:
+**Está apagada** hasta que haya una cuenta de Polar: todos usan Hermes como siempre. La página ya muestra los precios y aclara que hoy es gratis; al prenderla, esos textos pasan solos a la semana de prueba con tarjeta (para verlo antes, abrir la página en la computadora con `?cobro` al final). Para prenderla:
 
 1. Crear la cuenta en Polar y completar lo que pide para cobrar (identidad, cuenta donde recibir el dinero, mail de soporte).
 2. En Polar, crear una clave de acceso con permisos de `organizations`, `products`, `webhooks`, `checkouts`, `subscriptions` y `customer_sessions` (leer y escribir). Guardarla en Supabase, Edge Functions, Secrets, con el nombre `POLAR_TOKEN` (la actual está guardada como `Hermes`; sirven los dos, y si están ambas gana `POLAR_TOKEN`). Nunca en este repositorio.
