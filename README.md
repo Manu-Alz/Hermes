@@ -8,7 +8,7 @@ HTML, CSS y JavaScript sin instalación ni compilación. Se sube tal cual a GitH
 |---|---|
 | `index.html`, `page.css`, `page.js` | La página debajo de la portada: las cinco vistas, el ejemplo de atraso y las preguntas (se abren de a una, con movimiento) |
 | `beam.js` | El rayo, dibujado con WebGL. Lo usan la portada, el ejemplo de atraso y la entrada de la app |
-| `reel.js`, `video/` | El video de la página: dos tamaños (`hermes-1080.mp4` y `hermes-720.mp4` para el celular), la tapa (un cuadro del segundo 14,95) y los subtítulos en español (`hermes.es.vtt`). No se baja hasta que alguien lo pide. Para cambiarlo, reemplazá los archivos con los mismos nombres y revisá los tiempos de los subtítulos y la duración en `index.html` |
+| `reel.js`, `video/` | El video de la página: dos tamaños (`hermes-1080.mp4` y `hermes-720.mp4` para el celular), la tapa (un cuadro del segundo 14,95) y los subtítulos en español (`hermes.es.vtt`). Arranca solo y sin sonido al llegar a él; tocarlo le pone el volumen. Para cambiarlo, reemplazá los archivos con los mismos nombres y revisá los tiempos de los subtítulos y la duración en `index.html` |
 | `hero.js` | La portada (la "Línea de tiempo" de ideas): carga, tablero animado y el paso a las cinco vistas al bajar, con el panel y sus tarjetas transformándose. `LEAD` y `SPAN` son cuánto scroll dura cada parte |
 | `foot.js` | El pie: una lámina plana en píxeles con tramado, del estilo de Aeronym. `ink` son los seis tonos |
 | `guia.html`, `shared/guide.js`, `shared/guide.css` | La guía de uso. El texto está una sola vez, en `guia.html`: la app lo pide y lo muestra en su ventana |
