@@ -19,16 +19,22 @@ const shown = (o = {}) => { const q = plain0(ui.q.trim()); const w = o.me ? S.me
 /* ---- Cambios: se guarda una foto antes, así todo se puede deshacer ---- */
 const snap = () => JSON.stringify(S);
 const entry = (k, t, x = {}) => ({ id: H.id(), at: Date.now(), who: S.me, k, id2: t?.id || '', t: t?.title || '', p: t?.p || '', ...x });
+/* Quién puede qué. Quien solo mira no cambia nada, salvo lo suyo (o.own): el nombre y el estado. Un proyecto lo borra quien lo creó o alguien que administra */
+const guest = () => Cloud.team?.role === 'guest', boss = () => Cloud.team?.role === 'admin', canDrop = p => boss() || !!p?.by && p.by === S.me; let barAt = 0;
+function barred(own) {
+  if (Plan.locked()) { Plan.stop(); return true; }   // la suscripción terminó: se puede mirar, no cambiar
+  if (own || !guest()) return false; barAt = Date.now(); setTimeout(() => { draw({ flip: true }); toast(L('Estás en este equipo para mirar. Si necesitás hacer cambios, pedíselo a quien administra.', 'You have view-only access to this team. To make changes, ask an admin.')); }); return true;
+}
 function commit(fn, o = {}) {
-  if (Plan.locked()) { Plan.stop(); return false; }   // la suscripción terminó: se puede mirar, no cambiar
+  if (barred(o.own)) return false;
   const before = snap(), logs = fn(S) || []; if (snap() === before && !logs.length) return false;
   S.log.unshift(...logs); S.log.length = Math.min(S.log.length, 400); undoStack.push(Cloud.push(o.gone)); if (undoStack.length > 40) undoStack.shift();
   if (!H.save(S)) toast(L('No se pudo guardar: el navegador no deja usar su memoria.', 'Could not save: the browser is blocking its storage.'));
   draw({ flip: true }); if (o.say) toast(o.say, true); return true;
 }
-function undo() { if (Plan.locked()) return Plan.stop(); $('#toasts').innerHTML = ''; const p = undoStack.pop(); if (!p) return toast(L('No hay nada para deshacer.', 'Nothing to undo.')); const n = Cloud.revert(p); if ($('#dlg').open) closeDlg(); draw({ flip: true }); toast(n ? L('Deshecho, menos lo que otra persona ya cambió.', 'Undone, except what someone else already changed.') : L('Listo, quedó como estaba.', 'Done, back to how it was.')); }
+function undo() { if (barred()) return; $('#toasts').innerHTML = ''; const p = undoStack.pop(); if (!p) return toast(L('No hay nada para deshacer.', 'Nothing to undo.')); const n = Cloud.revert(p); if ($('#dlg').open) closeDlg(); draw({ flip: true }); toast(n ? L('Deshecho, menos lo que otra persona ya cambió.', 'Undone, except what someone else already changed.') : L('Listo, quedó como estaba.', 'Done, back to how it was.')); }
 function toast(msg, canUndo) {
-  if (canUndo && Plan.muted()) return;
+  if (canUndo && (Plan.muted() || Date.now() - barAt < 400)) return;
   const b = document.createElement('div'); b.className = 'toast'; b.innerHTML = `<span>${esc(msg)}</span>${canUndo ? `<button type="button">${L('Deshacer', 'Undo')}</button>` : ''}`; const box = $('#toasts'); if ($('#dlg').open) $('#dlg').append(box); if (canUndo) box.innerHTML = ''; while (box.children.length > 1) box.firstChild.remove(); box.append(b);
   const bye = () => { b.classList.add('bye'); setTimeout(() => b.remove(), 250); }; if (canUndo) $('button', b).onclick = () => { b.remove(); undo(); }; setTimeout(bye, canUndo ? 7000 : 4000);
 }
@@ -61,8 +67,8 @@ function draw(o = {}) {
   if (o.swap && !still.matches) $$(':scope>*', v).forEach(e => e.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 280, easing: 'cubic-bezier(.16,1,.3,1)' }));
   if (old.size) $$('[data-flip]', v).forEach(e => { const a = old.get(e.dataset.flip), b = e.getBoundingClientRect(); if (!a) return e.animate([{ opacity: 0, transform: 'translateY(6px)' }, {}], { duration: 260, easing: 'ease-out' }); const x = a.left - b.left, y = a.top - b.top; if (Math.abs(x) + Math.abs(y) > 2) e.animate([{ transform: `translate(${x}px,${y}px)` }, { transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.16,1,.3,1)' }); });
 }
-const TABS = [['mine', L('Mi día', 'My day')], ['chat', 'Chat'], ['notes', L('Notas', 'Notes')], ['board', L('Tablero', 'Board')], ['cal', L('Calendario', 'Calendar')], ['gantt', 'Gantt'], ['people', L('Equipo', 'Team')], ['stats', L('Estadísticas', 'Stats')], ['act', L('Actividad', 'Activity')]];
-function go(v, back) { if (!VIEWS[v]) v = 'mine'; const move = v !== ui.view; if (move) { ui.sel.clear(); VIEWS[ui.view].leave?.(); document.body.classList.remove('deep'); if (!back) base0(); } $('#view').scrollTop = 0; ui.view = v; trail(move && !back); draw({ fresh: true, swap: true }); scrollTo(0, 0); }
+const TABS = [['mine', L('Mi día', 'My day')], ['chat', 'Chat'], ['notes', L('Notas', 'Notes')], ['board', L('Tablero', 'Board')], ['cal', L('Calendario', 'Calendar')], ['gantt', 'Gantt'], ['people', L('Equipo', 'Team')], ['stats', L('Estadísticas', 'Stats')], ['act', L('Actividad', 'Activity')]], tabs = () => TABS.filter(t => t[0] !== 'chat' || !guest());
+function go(v, back) { if (!VIEWS[v] || v === 'chat' && guest()) v = 'mine'; const move = v !== ui.view; if (move) { ui.sel.clear(); VIEWS[ui.view].leave?.(); document.body.classList.remove('deep'); if (!back) base0(); } $('#view').scrollTop = 0; ui.view = v; trail(move && !back); draw({ fresh: true, swap: true }); scrollTo(0, 0); }
 /* ---- El botón Atrás: vuelve a la pantalla anterior, y antes cierra lo que esté abierto encima. Nunca saca de la app de golpe ----
    Cada pantalla es un paso del historial: { v: cuál, n: cuántos pasos se dieron }. En el primero se agrega uno antes de abrir algo encima */
 const trail = on => { const n = (history.state?.n || 0) + (on ? 1 : 0); history[on ? 'pushState' : 'replaceState']({ v: ui.view, n }, '', '#' + ui.view); }, base0 = () => { if (!history.state?.v && VIEWS[location.hash.slice(1)]) trail(); }, stay = () => { if (gated()) return; base0(); if (history.state?.v && !history.state.n) trail(true); };
@@ -80,7 +86,7 @@ const fltBar = () => { const l = filt(); return l.length ? `<div class="flt" rol
 const headBar = (h, right = '', ppl = true) => `<div class="bar"><h1>${h}</h1><div class="bar-r">${right}${FLT[ui.view]?.includes('t') ? tagBar() : ''}${ppl ? peopleBar() : ''}</div></div>${fltBar()}`;
 /* Enlaces que se pueden tocar y menciones a la vista, en lo que escribe la gente */
 const rich = s => { let h = esc(s).replace(/https?:\/\/[^\s<]+[^\s<.,;:!?)]/g, u => `<a href="${u}" target="_blank" rel="noopener noreferrer">${u.replace(/^https?:\/\/(www\.)?/, '').slice(0, 46)}</a>`); S.people.forEach(p => { if (p.name.length > 1) h = h.split('@' + esc(p.name)).join(`<b class="at">@${esc(p.name)}</b>`); }); return h; };
-const empty = () => openPj().length || project(S.cur) ? '' : `<div class="empty"><h2>${L('¿Qué tenés que entregar?', 'What do you need to deliver?')}</h2><p>${L('Poné un nombre y una fecha. Hermes te arma los pasos para llegar.', 'Give it a name and a date. Hermes lays out the steps to get there.')}</p><div><button class="btn go" data-act="newproj">${L('Crear un proyecto', 'Create a project')}</button><button class="btn" data-act="guide">${L('Ver cómo se usa', 'See how it works')}</button></div></div>`;
+const empty = () => openPj().length || project(S.cur) ? '' : guest() ? `<div class="empty"><h2>${L('Todavía no hay proyectos', 'No projects yet')}</h2><p>${L('Cuando el equipo cree uno, lo vas a ver acá.', 'When the team creates one, you will see it here.')}</p></div>` : `<div class="empty"><h2>${L('¿Qué tenés que entregar?', 'What do you need to deliver?')}</h2><p>${L('Poné un nombre y una fecha. Hermes te arma los pasos para llegar.', 'Give it a name and a date. Hermes lays out the steps to get there.')}</p><div><button class="btn go" data-act="newproj">${L('Crear un proyecto', 'Create a project')}</button><button class="btn" data-act="guide">${L('Ver cómo se usa', 'See how it works')}</button></div></div>`;
 
 /* ---- Arrastre: con mouse arranca al mover; con el dedo, al mantener apretado (así se puede deslizar la página) ---- */
 let dragging = false, justDragged = 0;

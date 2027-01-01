@@ -10,6 +10,7 @@ const told = (g, inside) => {
     case 'msg': return L('avisó', 'posted') + `<q>${rich(g.b)}</q>`;
     case 'meet': return L(`armó la reunión ${b(g.t)}`, `set up the meeting ${b(g.t)}`) + (g.a ? L(` para el ${b(D.short(D.of(new Date(g.a))) + ', ' + clock(g.a))}`, ` for ${b(D.short(D.of(new Date(g.a))) + ', ' + clock(g.a))}`) : '');
     case 'del': return L(`borró ${b(g.t)}`, `deleted ${b(g.t)}`);
+    case 'back': return L(`recuperó ${g.id2 ? t : b(g.t)} de la papelera`, `restored ${g.id2 ? t : b(g.t)} from the trash`);
     case 'proj': return L(`creó el proyecto ${b(g.t)}`, `created the project ${b(g.t)}`) + (g.b ? L(` con ${+g.b} pasos`, ` with ${+g.b} steps`) : '');
     default: return L(`cambió ${t}`, `edited ${t}`);
   }
@@ -22,7 +23,7 @@ VIEWS.act = {
     const T = D.today(), l = S.log.filter(g => (S.cur === 'all' || !g.p || g.p === S.cur) && (!ui.who || g.who === ui.who) && (!ui.q || plain0(g.t + ' ' + g.b).includes(plain0(ui.q.trim())))).slice(0, 150); let day = null, h = '';
     l.forEach(g => { const d = D.of(new Date(g.at)); if (d !== day) { h += (day == null ? '' : '</ol>') + `<h2>${d === T ? L('Hoy', 'Today') : d === T - 1 ? L('Ayer', 'Yesterday') : D.long(d)}</h2><ol>`; day = d; } h += `<li class="${this.last && g.at > this.last ? 'in' : ''}">${av(g.who) || '<span class="av none">?</span>'}<div><p><b>${esc(person(g.who)?.name || L('Alguien', 'Someone'))}</b> ${line(g)}</p></div><time data-at="${g.at}">${ago(g.at)}</time></li>`; }); this.last = Date.now();
     return headBar(L('Actividad', 'Activity')) + `<div class="act"><div class="feed">${h ? h + '</ol>' : `<p class="nil">${filt().length ? L('No hay movimientos con ese filtro.', 'No activity matches that filter.') : L('Todavía no pasó nada. Cada cambio va a aparecer acá.', 'Nothing yet. Every change will show up here.')}</p>`}</div>
-    <aside><h2>${L('Con Hermes abierto', 'Has Hermes open')}</h2><ul class="on">${online().map(i => `<li>${av(i)}<span>${esc(person(i).name)}${i === S.me ? ` <small>${L('vos', 'you')}</small>` : ''}</span></li>`).join('')}</ul><p>${L('Cada cambio le llega al instante a todo el equipo.', 'Every change reaches the whole team right away.')}</p><button class="btn" data-act="team">${L('Invitar', 'Invite')}</button></aside></div>`;
+    <aside><h2>${L('Con Hermes abierto', 'Has Hermes open')}</h2><ul class="on">${online().map(i => `<li>${av(i)}<span>${esc(person(i).name)}${i === S.me ? ` <small>${L('vos', 'you')}</small>` : ''}</span></li>`).join('')}</ul><p>${L('Cada cambio le llega al instante a todo el equipo.', 'Every change reaches the whole team right away.')}</p>${guest() ? '' : `<button class="btn" data-act="team">${L('Invitar', 'Invite')}</button>`}</aside></div>`;
   }
 };
 /* Solo se refrescan las de hoy: "hace 5 min" pasa a "hace 6 min". Las de otros días ya dicen su fecha */

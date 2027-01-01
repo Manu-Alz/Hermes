@@ -1,6 +1,6 @@
 // Limpia los archivos del chat que ya no son de nadie: los de equipos borrados y los que se subieron pero nunca se mandaron.
 // La app la llama después de borrar un equipo y, a lo sumo, una vez por día al adjuntar algo. Qué sobra lo decide la base (loose_files);
-// acá no llega ningún dato de afuera, así que llamarla de más no hace nada.
+// la limpieza diaria (supabase/06_avisos.sql) la llama con su llave. De afuera no llega ningún otro dato, así que llamarla de más no hace nada.
 const env = (k: string) => Deno.env.get(k) || "", BASE = env("SUPABASE_URL");
 const KEY = (() => { try { return JSON.parse(env("SUPABASE_SECRET_KEYS")).default; } catch { return ""; } })() || env("SUPABASE_SERVICE_ROLE_KEY");
 const CORS = { "access-control-allow-origin": "*", "access-control-allow-headers": "authorization, apikey, content-type, x-client-info", "access-control-allow-methods": "POST, OPTIONS" };
@@ -14,7 +14,8 @@ Deno.serve(async (q) => {
   if (q.method === "OPTIONS") return new Response(null, { headers: CORS });
   if (q.method !== "POST") return say({ error: "method" }, 405);
   try {
-    const u = await fetch(BASE + "/auth/v1/user", { headers: { apikey: KEY, authorization: q.headers.get("authorization") || "" } }); if (!u.ok) return say({ error: "no_session" }, 401);   // solo con una cuenta
+    const llave = String((await q.json().catch(() => null))?.llave || "").slice(0, 200);
+    if (!(llave && await call("POST", "/rest/v1/rpc/llave_ok", { k: llave }) === true)) { const u = await fetch(BASE + "/auth/v1/user", { headers: { apikey: KEY, authorization: q.headers.get("authorization") || "" } }); if (!u.ok) return say({ error: "no_session" }, 401); }   // solo con una cuenta, o la base misma
     let n = 0;
     for (let i = 0; i < 10; i++) {
       const l: string[] = await call("POST", "/rest/v1/rpc/loose_files", {}); if (!l.length) break;

@@ -88,7 +88,7 @@ function openTask(i) {
   $$('[data-cal]', dlg).forEach(b => { b.onclick = () => { const w = b.dataset.cal, q = task(i), v = (w === 's' ? q.s : q.e) ?? q.s ?? D.today(); cal = cal?.w === w ? null : { w, m: month1(v) }; paint(); if (cal) dp.scrollIntoView({ block: 'nearest', behavior: still.matches ? 'auto' : 'smooth' }); }; });
   dp.onclick = e => { const m = e.target.closest('[data-m]'), d = e.target.closest('[data-d]'); if (m) { cal.m = month1(cal.m, +m.dataset.m); paint(); $(`[data-m="${m.dataset.m}"]`, dp).focus(); } else if (d) setDay(d.dataset.d === '' ? null : +d.dataset.d); };
   dp.onkeydown = e => { const k = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[e.key], d = e.target.closest('.dpd [data-d]'); if (!k || !d) return; e.preventDefault(); const n = +d.dataset.d + k; if (!face(n)) { cal.m = month1(n); paint(); } face(n).focus(); };
-  paint();
+  paint(); if (guest()) { dlg.classList.add('look'); $$('input,textarea,select,.states button,.cell,#tok,#tdel,#tdup', dlg).forEach(e => { e.disabled = true; }); }   // solo mira
 }
 /* Escape cierra primero el calendario y después la ficha */
 dlg.addEventListener('cancel', e => { if (dlgKind === 'task' && cal) { e.preventDefault(); const w = cal.w; $(`#t${w}`).click(); $(`#t${w}`).focus(); } });

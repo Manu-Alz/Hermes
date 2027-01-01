@@ -1,0 +1,18 @@
+{
+  "id": "./",
+  "name": "Hermes",
+  "short_name": "Hermes",
+  "description": "Tablero, chat, notas, calendario y Gantt de tu equipo en un solo lugar.",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#090808",
+  "theme_color": "#090808",
+  "categories": ["productivity", "business"],
+  "icons": [
+    { "src": "icons/icono-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icono-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/recorte-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

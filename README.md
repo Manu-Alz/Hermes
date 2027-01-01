@@ -26,11 +26,18 @@ HTML, CSS y JavaScript sin instalación ni compilación. Se sube tal cual a GitH
 | `app/meet.js`, `app/meet.css` | Reuniones, ausencias, estado de cada persona y la vista Equipo |
 | `app/demo.js` | La prueba sin cuenta (`app/#probar`): la app de verdad con un equipo de ejemplo que vive en la memoria. Cambia `Api` por una de mentira y mueve a los compañeros |
 | `app/task.js`, `app/task.css` | La ficha de una tarea, con su propio calendario para las fechas |
+| `app/bin.js` | La Papelera: lo borrado en los últimos 30 días, notas incluidas |
+| `app/account.js` | El equipo por dentro: qué puede hacer cada persona, los dos enlaces para invitar, pasar el equipo y borrar la cuenta |
+| `app/push.js`, `app/sw.js` | Los avisos con Hermes cerrado, y qué se abre al tocarlos. `sw.js` no guarda páginas ni datos |
+| `app/app.webmanifest`, `app/icons/` | Lo que hace falta para instalar Hermes como una app |
 | `app/cloud.js` | La entrada (`gate`), cuentas, equipos, invitaciones y cambios en vivo |
 | `supabase/01_equipos.sql` | Tablas y permisos, tal como están en el proyecto `hermes` de Supabase |
 | `supabase/03_chat_y_notas.sql` | Mensajes, lecturas, notas y sus versiones, con sus permisos |
 | `supabase/02_suscripcion.sql` | Quién tiene la suscripción al día. Sin suscripción, el equipo puede ver y bajar, pero no cambiar |
 | `supabase/04_archivos.sql` | El lugar privado para los archivos del chat, sus permisos y sus topes |
+| `supabase/05_permisos_papelera_cuenta.sql` | Roles, papelera, pasar el equipo y borrar la cuenta |
+| `supabase/06_avisos.sql` | A quién avisarle y de qué, y la limpieza de todos los días |
+| `supabase/functions/avisos/` | Cifra y manda los avisos. La llama la base; `verify_jwt` apagado porque no recibe ningún dato |
 | `supabase/functions/archivos/` | Borra los archivos que quedaron sin dueño: equipos borrados y subidas que nunca se mandaron. `verify_jwt` apagado porque controla la cuenta por su lado |
 | `supabase/functions/plan/` | Habla con Polar, que cobra. Se publica en Supabase como la función `plan`, con `verify_jwt` apagado porque controla la cuenta por su lado |
 
@@ -41,11 +48,14 @@ HTML, CSS y JavaScript sin instalación ni compilación. Se sube tal cual a GitH
 - **Cómo se comparte:** cada tarea, proyecto, persona o movimiento es una fila de `items`. Se manda solo lo que cambió; si dos personas tocan la misma tarea a la vez, queda lo último que llegó. "Deshacer" vuelve atrás solo lo propio.
 - **Chat:** el servidor firma cada mensaje con la cuenta que lo manda; nadie puede escribir en nombre de otro. Las charlas de a dos solo les llegan a esas dos personas. Cada persona puede mandar hasta 20 mensajes cada 10 segundos.
 - **Notas en vivo:** cada cambio se manda sobre la última versión que se conoce. Si otra persona se adelantó, el servidor devuelve lo que falta, se acomoda lo propio encima y se manda de nuevo. Si se corta internet, lo escrito queda en el dispositivo y sale cuando vuelve. Se guarda una versión cada 10 minutos de trabajo.
-- **Reuniones y ausencias:** las reuniones son filas de `items` (tipo `events`) y las ausencias van en cada persona. El aviso sale 10 minutos antes y solo con Hermes abierto.
+- **Reuniones y ausencias:** las reuniones son filas de `items` (tipo `events`) y las ausencias van en cada persona. El aviso sale 10 minutos antes.
 - **Archivos:** 25 MB cada uno, 10 por mensaje y 500 MB por equipo. Solo los ve quien puede leer esa charla, con enlaces que vencen en una hora. De cada foto se guarda además una vista previa liviana, que es la que se baja en la charla.
 - **Lugar para archivos:** Supabase gratis da 1 GB entre todos los equipos, y Hermes deja de aceptar archivos a los 900 MB para no trabar el resto. Con unos pocos equipos que manden mucho hay que pasar al plan pago y subir los topes en `private.space()`.
 - **Límites de Supabase gratis:** 200 personas conectadas a la vez y 2 millones de mensajes en vivo por mes, sumando todos los equipos. Los cursores de las notas y el «está escribiendo» también cuentan.
-- **Permisos:** cada equipo ve únicamente lo suyo. Se entra con el enlace de invitación, que cambia solo cuando alguien sale. La clave de `app/cloud.js` es pública a propósito: lo que protege son los permisos del SQL.
+- **Permisos:** cada equipo ve únicamente lo suyo. Se entra con uno de dos enlaces, para trabajar o solo para mirar, que cambian cuando alguien sale. Los roles son `admin`, `member` y `guest` (solo mira), y una sola persona es `owner`: la que paga y la única que puede borrar el equipo. `guest()`, `boss()` y `barred()` (`app/ui.js`) esconden lo que no corresponde, pero quien decide es la base. Un botón nuevo que cambie algo tiene que pasar por `commit()` o por `barred()`.
+- **Chat y quien solo mira:** si en el equipo hay alguien así, los mensajes en vivo salen por el canal `chat:<equipo>`, donde esa persona no entra.
+- **Papelera:** la base guarda sola lo que se borra. Recuperar es volver a agregarlo con el mismo `id`; al entrar, sale de la papelera.
+- **Avisos:** cada dispositivo se anota en `private.devices`. Las claves con las que se firman las arma la función `avisos` la primera vez y quedan en la base; si se pierden, hay que volver a prender los avisos en cada dispositivo. En el iPhone solo andan con Hermes agregado a la pantalla de inicio. La clave de `app/cloud.js` es pública a propósito: lo que protege son los permisos del SQL.
 - **Logo:** está en `shared/logo.js`. La carga anima cada pieza de `mark` (una por cada `Z`) y cada letra de `letters`. También está copiado en el ícono de las dos `index.html`.
 - **Idiomas:** español e inglés, según el navegador. En el HTML, el inglés va en `data-en`; en el código, `L('español', 'inglés')`.
 - **Pasos automáticos:** las plantillas `TPL` en `shared/store.js`, una por tipo de proyecto (`STEPS` es la común). El número es cuánto pesa cada paso en el tiempo total.
@@ -55,7 +65,7 @@ HTML, CSS y JavaScript sin instalación ni compilación. Se sube tal cual a GitH
 - **Botón Atrás:** `go()` (`app/ui.js`) suma un paso al historial por pantalla. Con algo abierto encima (una ventana, el menú, una charla o una nota en el celular), Atrás cierra eso y se queda en la pantalla. Lo que se abra encima tiene que llamar a `stay()` y cerrarse en `unpile()`.
 - **Filtros:** `FLT` (`app/ui.js`) dice cuáles cuentan en cada vista. Si hay uno puesto, se ve la tira «Solo se ve», con la cruz para sacarlo.
 - **Preguntas de confirmación:** `await sure(título, texto, botón)` (`app/dialogs.js`), en vez de las del navegador.
-- **Novedades:** lo que hizo otra persona y le toca a uno (`forMe()`, `app/today.js`). Qué está visto se guarda en cada dispositivo. Los avisos del sistema solo llegan con Hermes abierto en otra ventana.
+- **Novedades:** lo que hizo otra persona y le toca a uno (`forMe()`, `app/today.js`). Qué está visto se guarda en cada dispositivo. `ring_log()` (`supabase/06_avisos.sql`) decide lo mismo para los avisos con Hermes cerrado: si cambia una, hay que cambiar la otra.
 - **Enlace a una tarea:** `app/#tarea=…`. Solo lo abre alguien del equipo.
 - **Cómo se ve la app:** el trabajo pasa sobre una placa neutra, como la de la portada. En la computadora los proyectos están en la barra de la izquierda, con las plumas del logo que se llenan según lo hecho; en el celular se eligen en el desplegable de arriba. El naranja queda para lo que está en curso, lo urgente y el día de hoy; el rosa, solo para lo atrasado.
 - **Teclas en la app:** `N` tarea nueva, `/` o `Ctrl+K` buscar, `1` a `9` cambiar de vista, `Ctrl+Z` deshacer, `?` abrir la guía. En el Gantt, las flechas mueven la barra elegida.
@@ -68,7 +78,7 @@ HTML, CSS y JavaScript sin instalación ni compilación. Se sube tal cual a GitH
 
 ## La suscripción
 
-Una semana gratis con la tarjeta puesta; después se renueva todos los meses hasta que se cancele. La paga quien creó el equipo, y cobra [Polar](https://polar.sh): su formulario se abre encima de la app y la tarjeta nunca pasa por Hermes. Si el formulario no llega a cargar, se sigue en la página de Polar, que al terminar vuelve sola.
+Una semana gratis con la tarjeta puesta; después se renueva todos los meses hasta que se cancele. La paga quien es titular del equipo, y cobra [Polar](https://polar.sh): su formulario se abre encima de la app y la tarjeta nunca pasa por Hermes. Si el formulario no llega a cargar, se sigue en la página de Polar, que al terminar vuelve sola.
 
 **Está apagada** hasta que haya una cuenta de Polar: todos usan Hermes como siempre y la página no muestra precios. Para prenderla:
 
