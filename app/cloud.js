@@ -124,10 +124,11 @@ const local = () => { const s = H.read(); return s && !s.sample && !ls.get('herm
 const gated = () => document.body.classList.contains('gated'); let glow = null;
 function gate(on) {
   if (on === gated()) return; if (dlg.open) closeDlg(); document.body.classList.toggle('gated', on); $('#gate').hidden = !on; $('.app').inert = on; if (!on) return;
-  const cv = $('#gc'); glow ||= Beam(cv); let t0 = 0, y = 0, last = 0; const paint = n => { t0 ||= n; const r = dlg.getBoundingClientRect(), to = dlg.open ? r.top : innerHeight * .3, k = still.matches ? 1 : Math.min(1, (n - t0) / 1700); y = y && !still.matches ? y + (to - y) * (1 - Math.exp(-(n - last) / 160)) : to; last = n; glow.draw(innerWidth / 2, y, 1 - (1 - k) ** 2.2, still.matches ? 4 : n / 1000, .5); };
-  glow.size(); if (still.matches) { requestAnimationFrame(() => paint(9e3)); return; } requestAnimationFrame(function loop(n) { if (!gated()) return; requestAnimationFrame(loop); if (!document.hidden) paint(n); });
+  const cv = $('#gc'); let t0 = 0, y = 0, last = 0; const paint = n => { t0 ||= n; const r = dlg.getBoundingClientRect(), to = dlg.open ? r.top : innerHeight * .3, k = still.matches ? 1 : Math.min(1, (n - t0) / 1700); y = y && !still.matches ? y + (to - y) * (1 - Math.exp(-(n - last) / 160)) : to; last = n; glow.draw(innerWidth / 2, y, 1 - (1 - k) ** 2.2, still.matches ? 4 : n / 1000, .5); };
+  /* Preparar el rayo tarda: primero se ve el formulario */
+  requestAnimationFrame(() => setTimeout(() => { if (!gated()) return; glow ||= Beam(cv); glow.size(); if (still.matches) { requestAnimationFrame(() => paint(9e3)); return; } requestAnimationFrame(function loop(n) { if (!gated()) return; requestAnimationFrame(loop); if (!document.hidden) paint(n); }); }));
 }
-addEventListener('resize', () => { if (gated()) { glow.size(); if (still.matches) glow.draw(innerWidth / 2, dlg.getBoundingClientRect().top, 1, 4, .5); } });
+addEventListener('resize', () => { if (gated() && glow) { glow.size(); if (still.matches) glow.draw(innerWidth / 2, dlg.getBoundingClientRect().top, 1, 4, .5); } });
 
 /* Lo que se quería hacer al llegar: después de entrar se abre el proyecto nuevo */
 let want = false; const inside = () => { if (want && !gated()) { want = false; openProject(); } if (/^#(nuevo|entrar)$/.test(location.hash)) history.replaceState(null, '', '#mine'); }, signedAs = () => `<p class="who"><span>${esc(Cloud.user.email)}</span><button type="button" class="lk" id="tout">${L('Salir', 'Sign out')}</button></p>`, wireOut = () => { $('#tout').onclick = async () => { if (!Cloud.pending || await lose()) Cloud.signOut(); }; };
