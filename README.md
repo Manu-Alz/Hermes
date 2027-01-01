@@ -52,10 +52,13 @@ HTML, CSS y JavaScript sin instalación ni compilación. Se sube tal cual a GitH
 - **Campos nuevos:** todo lo que se guarda en una tarea o un proyecto tiene que estar en `clean()` (`shared/store.js`); lo que no figura ahí se descarta al cargar. No hace falta tocar Supabase.
 - **Tareas que se repiten:** al terminar una, `again()` (`app/ui.js`) crea la próxima y le pasa la repetición. Si venía atrasada, salta a la primera fecha que todavía no pasó.
 - **Anotar rápido:** `words()` (`app/today.js`) entiende la fecha al final, `#etiqueta`, `@persona` y `!`, en los dos idiomas.
+- **Botón Atrás:** `go()` (`app/ui.js`) suma un paso al historial por pantalla. Con algo abierto encima (una ventana, el menú, una charla o una nota en el celular), Atrás cierra eso y se queda en la pantalla. Lo que se abra encima tiene que llamar a `stay()` y cerrarse en `unpile()`.
+- **Filtros:** `FLT` (`app/ui.js`) dice cuáles cuentan en cada vista. Si hay uno puesto, se ve la tira «Solo se ve», con la cruz para sacarlo.
+- **Preguntas de confirmación:** `await sure(título, texto, botón)` (`app/dialogs.js`), en vez de las del navegador.
 - **Novedades:** lo que hizo otra persona y le toca a uno (`forMe()`, `app/today.js`). Qué está visto se guarda en cada dispositivo. Los avisos del sistema solo llegan con Hermes abierto en otra ventana.
 - **Enlace a una tarea:** `app/#tarea=…`. Solo lo abre alguien del equipo.
 - **Cómo se ve la app:** el trabajo pasa sobre una placa neutra, como la de la portada. En la computadora los proyectos están en la barra de la izquierda, con las plumas del logo que se llenan según lo hecho; en el celular se eligen en el desplegable de arriba. El naranja queda para lo que está en curso, lo urgente y el día de hoy; el rosa, solo para lo atrasado.
-- **Teclas en la app:** `N` tarea nueva, `/` buscar, `Ctrl+K` buscar en todo, `1` a `9` cambiar de vista, `Ctrl+Z` deshacer, `?` abrir la guía. En el Gantt, las flechas mueven la barra elegida.
+- **Teclas en la app:** `N` tarea nueva, `/` o `Ctrl+K` buscar, `1` a `9` cambiar de vista, `Ctrl+Z` deshacer, `?` abrir la guía. En el Gantt, las flechas mueven la barra elegida.
 
 ## Antes de invitar gente (panel de Supabase, proyecto `hermes`)
 

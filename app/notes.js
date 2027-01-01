@@ -13,7 +13,7 @@ Object.assign(Api, {
 const Notes = (() => {
   const LIB = { js: 'https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.js', jsri: 'sha384-utBUCeG4SYaCm4m7GQZYr8Hy8Fpy3V4KGjBZaf4WTKOcwhCYpt/0PfeEe3HNlwx8', css: 'https://cdn.jsdelivr.net/npm/quill@2.0.3/dist/quill.core.css', csri: 'sha384-112VRN7W5CexZ086Terwigl6EDYK7nHZnD6gvhLI1BXzqbAlkby22ld9nBMTWamj' };
   const FORMATS = ['header', 'bold', 'italic', 'underline', 'strike', 'list', 'indent', 'link', 'blockquote'];
-  let l = [], got = false, cur = '', q = null, Delta = null, doc = null, peers = {}, bin = false, match = null, castTm = 0, lastSel = null, titleTm = 0;
+  let l = [], got = false, cur = '', q = null, Delta = null, doc = null, peers = {}, bin = false, castTm = 0, lastSel = null, titleTm = 0;
   const one = i => l.find(n => n.id === i), name = i => { const n = one(i); return n ? n.title || n.pre?.split('\n').find(x => x.trim())?.trim().slice(0, 80) || L('Sin título', 'Untitled') : L('una nota', 'a note'); }, norm = n => ({ ...n, at: Date.parse(n.at), c: Date.parse(n.c) });
   const lib = async () => {
     if (!window.Quill) { await new Promise((ok, no) => { const c = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: LIB.css, integrity: LIB.csri, crossOrigin: 'anonymous' }); document.head.prepend(c); const s = Object.assign(document.createElement('script'), { src: LIB.js, integrity: LIB.jsri, crossOrigin: 'anonymous', onload: ok, onerror: () => { s.remove(); no(Object.assign(new Error('net'), { code: 'net' })); } }); document.head.append(s); }); }
@@ -66,10 +66,10 @@ const Notes = (() => {
   const state = s => { const e = $('.nst'); if (e) { e.textContent = { ok: L('Guardado', 'Saved'), wait: L('Guardando', 'Saving'), off: L('Sin conexión. Queda guardado acá.', 'Offline. Kept on this device.') }[s]; e.classList.toggle('off', s === 'off'); } }, plainOf = d => d.ops.map(o => typeof o.insert === 'string' ? o.insert : '').join('');
 
   /* ---- La lista ---- */
-  const rows = () => { const k = ui.q.trim().toLowerCase(); return l.filter(n => !!n.gone === bin && (S.cur === 'all' ? !project(n.p)?.arc : n.p === S.cur) && (!k || (n.title + ' ' + n.pre).toLowerCase().includes(k) || match?.has(n.id))).sort((a, b) => bin ? 0 : b.pin - a.pin || b.at - a.at); };
+  const rows = () => l.filter(n => !!n.gone === bin && (S.cur === 'all' ? !project(n.p)?.arc : n.p === S.cur)).sort((a, b) => bin ? 0 : b.pin - a.pin || b.at - a.at);
   function paintList() {
     const e = $('.nll'); if (!e) return; const r = rows(), y = e.scrollTop, gone = l.some(n => n.gone), item = n => { const t = name(n.id), rest = (n.title ? n.pre : n.pre?.replace(t, '')).trim().replace(/\s*\n\s*/g, ' · ').replace(/\s+/g, ' '), w = [...new Set(Object.values(peers).filter(p => p.n === n.id).map(p => p.who))].filter(person); return `<li><button type="button" class="ni" data-note="${esc(n.id)}"${n.id === cur ? ' aria-current="true"' : ''}><b>${n.pin ? ic('pin') : ''}<span>${esc(t)}</span></b><p>${esc(rest) || L('Vacía', 'Empty')}</p><small>${[since(n.at), S.cur === 'all' && project(n.p)?.name].filter(Boolean).map(esc).join(' · ')}</small>${w.length ? `<em>${w.map(i => av(i)).join('')}</em>` : ''}</button>${bin ? `<button type="button" class="btn sm" data-nback="${esc(n.id)}">${L('Recuperar', 'Restore')}</button>` : ''}</li>`; };
-    e.innerHTML = (bin ? `<button type="button" class="nbk" data-nbin>${ic('left')}${L('Notas borradas', 'Deleted notes')}</button><p class="nil">${L('Se borran del todo a los 30 días.', 'They are deleted for good after 30 days.')}</p>` : '') + (r.length ? `<ul>${r.map(item).join('')}</ul>` : `<p class="nil">${!got ? L('Cargando', 'Loading') : ui.q ? L('No encontramos notas con eso.', 'No notes match that.') : bin ? L('No hay nada borrado.', 'Nothing deleted.') : L('Todavía no hay notas acá.', 'No notes here yet.')}</p>`) + (!bin && gone && !ui.q ? `<button type="button" class="nbk" data-nbin>${ic('bin')}${L('Notas borradas', 'Deleted notes')}</button>` : ''); e.scrollTop = y;
+    e.innerHTML = (bin ? `<button type="button" class="nbk" data-nbin>${ic('left')}${L('Notas borradas', 'Deleted notes')}</button><p class="nil">${L('Se borran del todo a los 30 días.', 'They are deleted for good after 30 days.')}</p>` : '') + (r.length ? `<ul>${r.map(item).join('')}</ul>` : `<p class="nil">${!got ? L('Cargando', 'Loading') : bin ? L('No hay nada borrado.', 'Nothing deleted.') : L('Todavía no hay notas acá.', 'No notes here yet.')}</p>`) + (!bin && gone ? `<button type="button" class="nbk" data-nbin>${ic('bin')}${L('Notas borradas', 'Deleted notes')}</button>` : ''); e.scrollTop = y;
   }
 
   /* ---- El editor ---- */
@@ -79,7 +79,7 @@ const Notes = (() => {
   const make = async t => { const i = await create(t); if (i) { bin = false; await open1(i); $('#nti')?.focus(); } };
   function shut() { if (doc) { flush(); Cloud.cast({ k: 'c', n: null, tab: TAB }); } clearTimeout(doc?.tm); doc = null; q = null; cur = ''; lastSel = null; }
   async function open1(i) {
-    if (ui.view !== 'notes') { go('notes'); } if (doc && cur !== i) shut(); landNote = ''; cur = i; ls.put('hermes:nota:' + Cloud.team.id, i); $('.nts')?.classList.add('open'); document.body.classList.add('deep'); paintList(); await mount();
+    if (ui.view !== 'notes') { go('notes'); } stay(); if (doc && cur !== i) shut(); landNote = ''; cur = i; ls.put('hermes:nota:' + Cloud.team.id, i); $('.nts')?.classList.add('open'); document.body.classList.add('deep'); paintList(); await mount();
   }
   async function mount() {
     const e = $('.ne'); if (!e) return; if (!cur) { e.innerHTML = `<div class="mid"><h2>${L('Una hoja para todo el equipo', 'One page for the whole team')}</h2><p>${L('Escriban a la vez y vean lo que va poniendo cada uno.', 'Write at the same time and see what each person adds.')}</p><div class="ntp">${Object.entries(TPLN).map(([k, t]) => `<button type="button" class="btn" data-nnew="${k}">${ic(t[1])}${t[0]}</button>`).join('')}</div></div>`; return; }
@@ -137,7 +137,7 @@ const Notes = (() => {
   VIEWS.notes = {
     html: () => `<div class="nts${cur ? ' open' : ''}"><aside class="nl"><header><h1>${L('Notas', 'Notes')}</h1><button type="button" class="btn sq" data-nadd aria-haspopup="menu" aria-label="${L('Nueva nota', 'New note')}">${ic('plus')}</button></header><div class="nll"></div></aside><section class="ne" aria-label="${L('Nota', 'Note')}"></section></div>`,
     after(v, o) { if (!cur && innerWidth > 760) { const k = ls.get('hermes:nota:' + Cloud.team?.id); if (one(k) && !one(k).gone) cur = k; } if (doc) { doc.tm && clearTimeout(doc.tm); flush(); doc = null; q = null; } document.body.classList.toggle('deep', !!cur); $('.nts').classList.toggle('open', !!cur); paintList(); mount(); },
-    keep() { if (!$('.nts')) return false; const k = ui.q.trim(); if (k.length > 1) Api.findNotes(k).then(r => { if (ui.q.trim() === k) { match = new Set(r.map(x => x.id)); paintList(); } }).catch(() => { }); else match = null; paintList(); if (cur) meta(); return true; }, leave() { const k = cur; shut(); if (k && innerWidth > 760) ls.put('hermes:nota:' + Cloud.team?.id, k); }
+    keep() { if (!$('.nts')) return false; paintList(); if (cur) meta(); return true; }, leave() { const k = cur; shut(); if (k && innerWidth > 760) ls.put('hermes:nota:' + Cloud.team?.id, k); }
   };
   return { sync, take, live, click, has: i => !!one(i) && !one(i).gone, name, create, open: open1, make, use() { shut(); l = []; got = false; peers = {}; bin = false; }, get ready() { return got; }, all: () => l.filter(n => !n.gone), get cur() { return cur; }, dump: () => Api.every() };
 })();

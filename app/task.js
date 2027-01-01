@@ -21,6 +21,7 @@ function mentions(inp, all) {
   const put = n => { const m = cur(), e = inp.selectionStart, a = e - m[1].length; inp.value = inp.value.slice(0, a) + n + ' ' + inp.value.slice(e); box.hidden = true; inp.focus(); inp.setSelectionRange(a + n.length + 1, a + n.length + 1); }; box.onpointerdown = e => { const b = e.target.closest('button'); if (b) { e.preventDefault(); put(b.dataset.n); } }; inp.addEventListener('keydown', e => { if ((e.key === 'Tab' || all && e.key === 'Enter') && !box.hidden) { e.preventDefault(); put($('button', box).dataset.n); } });
 }
 
+const unsent = {};   // pasos y comentarios escritos a medias, por tarea: siguen ahí al volver a abrirla
 let cal = null;   // el calendario abierto: { w: 's' o 'e', m: primer día del mes que se ve }
 function calHtml(t) {
   const f = cal.m, a = f - D.dow(f), z = month1(f, 1) - 1, T = D.today(), cur = cal.w === 's' ? t.s : t.e, due = project(t.p)?.due, at = cur != null && cur >= f && cur <= z ? cur : T >= f && T <= z ? T : f; let c = '';
@@ -34,7 +35,7 @@ function calHtml(t) {
 
 function openTask(i) {
   const t = task(i); if (!t) return; const same = dlg.open && dlgKind === 'task' && dlg.dataset.id === i; if (!same) cal = null;
-  const y = same ? $('.tb', dlg).scrollTop : 0, was = same && $('.states [aria-pressed=true] i', dlg)?.getBoundingClientRect(), half = same ? ['#ckt', '#cmt', '#tgt'].map(q => [q, $(q)?.value]) : []; dlg.dataset.id = i;
+  const y = same ? $('.tb', dlg).scrollTop : 0, was = same && $('.states [aria-pressed=true] i', dlg)?.getBoundingClientRect(), half = same ? [['#tgt', $('#tgt')?.value]] : []; dlg.dataset.id = i;
   const cand = S.tasks.filter(x => x.p === t.p && x.id !== i && x.st !== 'idea' && !t.dep.includes(x.id) && !reaches(S.tasks, x.id, i)), deps = t.dep.map(task).filter(Boolean), next = S.tasks.filter(x => x.dep.includes(i)), coms = S.log.filter(g => g.k === 'com' && g.id2 === i), hist = S.log.filter(g => g.k !== 'com' && g.id2 === i).slice(0, 12), open0 = same && !!$('.hist', dlg)?.open, done = t.st === 'done', p = project(t.p), mine = S.tasks.filter(x => x.p === t.p && x.st !== 'idea');
   const line = (d, x = '') => `<li><button type="button" class="nm" data-open="${esc(d.id)}">${glyph(d.st)}<span>${esc(d.title)}</span>${d.e == null ? '' : `<small>${D.short(d.e)}</small>`}</button>${x}</li>`, over = p?.due != null && t.e != null && !done ? t.e - p.due : 0;
   openDlg('task', `<div class="th"><div>${pick('tp', L('Proyecto', 'Project'), `${wing(mine.length ? mine.filter(x => x.st === 'done').length / mine.length : 0, 'f')}<span>${esc(p?.name)}</span>${ic('open')}`, S.projects.filter(q => !q.arc || q.id === t.p).map(q => `<option value="${esc(q.id)}"${q.id === t.p ? ' selected' : ''}>${esc(q.name)}</option>`).join(''), 'pj')}<button type="button" class="btn sq" data-close aria-label="${L('Cerrar', 'Close')}">${ic('x')}</button></div>
@@ -58,7 +59,7 @@ function openTask(i) {
 
   /* Los textos crecen con lo que se escribe. Guardarlos no redibuja la ficha: si no, el toque que los cierra se perdería */
   const grow = e => { const f = () => { e.style.height = 'auto'; e.style.height = e.scrollHeight + 'px'; }; f(); e.oninput = f; }, tt = $('#tt'), tn = $('#tn'); grow(tt); grow(tn);
-  half.forEach(([q, v]) => { if (v) $(q).value = v; }); $('.tb', dlg).scrollTop = y; if (!same) document.activeElement?.blur();
+  half.push(...Object.entries(unsent[i] || {})); half.forEach(([q, v]) => { if (v) $(q).value = v; }); ['#ckt', '#cmt'].forEach(q => $(q).addEventListener('input', e => { (unsent[i] ??= {})[q] = e.target.value; })); $('.tb', dlg).scrollTop = y; if (!same) document.activeElement?.blur();
   const now = $('.states [aria-pressed=true] i', dlg); if (was && now && !still.matches) { const b = now.getBoundingClientRect(); if (Math.abs(b.left - was.left) > 2) now.animate([{ transform: `translateX(${was.left - b.left}px)`, width: was.width + 'px' }, { transform: 'none', width: b.width + 'px' }], { duration: 320, easing: 'cubic-bezier(.16,1,.3,1)' }); }
   const upd = (fn, foc) => { const c = commit(() => fn(task(i))); openTask(i); if (foc) $(foc)?.focus({ preventScroll: true }); return c; }, text = (k, v) => commit(() => { const q = task(i); q[k] = v; return [entry('edit', q)]; });
   tt.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); tt.blur(); } }; tt.onchange = () => { const v = tt.value.replace(/\s+/g, ' ').trim(), q = task(i); if (!q) return; if (v && v !== q.title) text('title', v); tt.value = v || q.title; tt.oninput(); }; tn.onchange = () => { const q = task(i); if (q && tn.value !== q.note) text('note', tn.value); };
@@ -73,7 +74,7 @@ function openTask(i) {
   $('#tw').onchange = e => upd(q => { q.who = e.target.value || null; return [entry('who', q, { b: person(q.who)?.name || '' })]; }, '#tw'); $('#tp').onchange = e => upd(q => { q.p = e.target.value; q.dep = []; S.tasks.forEach(x => { x.dep = x.dep.filter(z => z !== i); }); return [entry('edit', q)]; }, '#tp');
   $('#th').onchange = e => { const v = e.target.checked; upd(q => { q.hot = v; return [entry('edit', q)]; }, '#th'); };
   $$('[data-ck]', dlg).forEach(c => { c.onchange = () => upd(q => { q.check[c.dataset.ck].d = c.checked; return []; }, `[data-ck="${c.dataset.ck}"]`); }); $$('[data-ckx]', dlg).forEach(c => { c.onclick = () => upd(q => { q.check.splice(c.dataset.ckx, 1); return []; }, '#ckt'); });
-  const send = (f, q, fn) => { $(f).onsubmit = e => { e.preventDefault(); const v = $(q).value.trim(); $(q).value = ''; if (v) upd(x => fn(x, v), q); }; }; send('#ckf', '#ckt', (q, v) => { q.check.push({ t: v, d: false }); return []; }); send('#cmf', '#cmt', (q, v) => [entry('com', q, { b: v })]);
+  const send = (f, q, fn) => { $(f).onsubmit = e => { e.preventDefault(); const v = $(q).value.trim(); $(q).value = ''; if (unsent[i]) delete unsent[i][q]; if (v) upd(x => fn(x, v), q); }; }; send('#ckf', '#ckt', (q, v) => { q.check.push({ t: v, d: false }); return []; }); send('#cmf', '#cmt', (q, v) => [entry('com', q, { b: v })]);
   if ($('#td')) $('#td').onchange = e => { const v = e.target.value; if (!v) return; let n = 0; upd(q => { q.dep.push(v); n = q.s != null && task(v).e != null ? cascade(S.tasks, v).size : 0; return [entry('edit', q)]; }, '#td'); if (n) toast(L('Se corrieron las fechas para que lleguen en orden.', 'Dates moved so everything happens in order.'), true); };
   $$('[data-depx]', dlg).forEach(b => { b.onclick = () => upd(q => { q.dep = q.dep.filter(x => x !== b.dataset.depx); return [entry('edit', q)]; }); });
   $('#tdel').onclick = () => { closeDlg(); commit(s => { const g = entry('del', t); s.tasks = s.tasks.filter(x => x.id !== i); s.tasks.forEach(x => { x.dep = x.dep.filter(z => z !== i); }); return [g]; }, { say: L('Tarea borrada.', 'Task deleted.') }); };

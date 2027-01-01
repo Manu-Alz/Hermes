@@ -112,8 +112,10 @@ const back = () => { let l = null; try { l = localStorage.getItem('hermes:team')
 /* Lo que necesita una cuenta de verdad */
 const ask = () => { openDlg('ask', `${head(L('Esto es con tu cuenta', 'This needs your account'))}<p class="lead">${L('Estás probando con un equipo de ejemplo. Creá tu cuenta para armar el tuyo, invitar gente y que todo quede guardado.', 'You are trying Hermes with a sample team. Create your account to set up your own, invite people and keep everything saved.')}</p><footer><button type="button" class="btn go" id="dgo">${back() ? L('Volver a mi equipo', 'Back to my team') : L('Crear mi cuenta', 'Create my account')}</button></footer>`); $('#dgo').onclick = out; };
 function start() {
-  talk(); Object.assign(Api, fake); Cloud.demo({ id: T, name: L('Equipo de ejemplo', 'Sample team'), me: ME, owner: true, invite: '', members: ['ana', 'bru', 'car', 'die'].map(p => ({ person: p, user_id: U(p), owner: p === ME })) }, sample()); ls.put('hermes:seen:' + T, now - 2 * 36e5); ls.put('hermes:hi:' + T, '1'); Cloud.seat(['bru', 'car']);
+  talk(); Object.assign(Api, fake); Cloud.demo({ id: T, name: L('Equipo de ejemplo', 'Sample team'), me: ME, owner: true, invite: '', members: ['ana', 'bru', 'car', 'die'].map(p => ({ person: p, user_id: U(p), owner: p === ME })) }, sample()); ls.put('hermes:seen:' + T, now - 2 * 36e5); began = Date.now(); Object.assign(ACT, { dbru: () => Chat.go(dmOf('ana', 'bru')), dnota: () => Notes.open('n1') }); Cloud.seat(['bru', 'car']);
   $('#demo').hidden = false; $('#demo button').textContent = back() ? L('Volver a mi equipo', 'Back to my team') : L('Crear mi cuenta', 'Create my account'); $('#demo button').onclick = out; Chat.sync(); Notes.sync(); draw({ fresh: true }); live(); writes();
 }
-return { start, ask };
+/* Cuatro cosas para hacer en la prueba. Se tildan solas */
+let began = 0; const steps = () => { const did = f => S.log.some(g => g.who === ME && g.at > began && f(g)); return [[L('Marcá una tarea como hecha', 'Mark a task as done'), did(g => g.k === 'st' && g.b === 'done'), 'toboard'], [L('Corré una barra en el Gantt', 'Move a bar on the Gantt chart'), did(g => g.k === 'date'), 'vgantt'], [L('Escribile a Bruno', 'Send Bruno a message'), told > 0, 'dbru'], [L('Mirá a Carla escribir en una nota', 'Watch Carla write in a note'), N.some(n => n.helped), 'dnota']]; };
+return { start, ask, steps };
 })();
