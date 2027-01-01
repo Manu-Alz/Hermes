@@ -7,11 +7,13 @@ const told = (g, inside) => {
     case 'date': return g.b == null || g.b === '' ? L(`dejó sin fecha ${t}`, `removed the date from ${t}`) : L(`movió ${t} al ${b(D.short(g.b).replace(' ', '\u00a0'))}`, `moved ${t} to ${b(D.short(g.b).replace(' ', '\u00a0'))}`) + (g.a ? L(` y se ${g.a === 1 ? 'corrió 1 paso' : `corrieron ${+g.a} pasos`} más`, ` and ${+g.a} more ${g.a === 1 ? 'step' : 'steps'} followed`) : '');
     case 'who': return g.b ? L(`le pasó ${t} a ${b(g.b)}`, `assigned ${t} to ${b(g.b)}`) : L(`dejó ${t} sin responsable`, `unassigned ${t}`);
     case 'com': return L(`comentó en ${t}`, `commented on ${t}`) + `<q>${rich(g.b)}</q>`;
+    case 'file': return L(`adjuntó ${b(g.b)} a ${t}`, `attached ${b(g.b)} to ${t}`);
     case 'msg': return L('avisó', 'posted') + `<q>${rich(g.b)}</q>`;
     case 'meet': return L(`armó la reunión ${b(g.t)}`, `set up the meeting ${b(g.t)}`) + (g.a ? L(` para el ${b(D.short(D.of(new Date(g.a))) + ', ' + clock(g.a))}`, ` for ${b(D.short(D.of(new Date(g.a))) + ', ' + clock(g.a))}`) : '');
     case 'del': return L(`borró ${b(g.t)}`, `deleted ${b(g.t)}`);
     case 'back': return L(`recuperó ${g.id2 ? t : b(g.t)} de la papelera`, `restored ${g.id2 ? t : b(g.t)} from the trash`);
     case 'proj': return L(`creó el proyecto ${b(g.t)}`, `created the project ${b(g.t)}`) + (g.b ? L(` con ${+g.b} pasos`, ` with ${+g.b} steps`) : '');
+    case 'imp': return L(`trajo ${+g.b === 1 ? '1 tarea' : `${+g.b} tareas`} a ${b(g.t)}`, `brought ${+g.b === 1 ? '1 task' : `${+g.b} tasks`} into ${b(g.t)}`);
     default: return L(`cambió ${t}`, `edited ${t}`);
   }
 };

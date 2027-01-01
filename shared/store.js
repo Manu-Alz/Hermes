@@ -75,17 +75,23 @@ function plan(due, from = D.today(), STEPS = TPL.gen[1]) {
 }
 
 /* ---- Estado ---- */
-const blank = () => { const me = { id: 'me', name: L('Yo', 'Me') }; return { v: 1, me: me.id, cur: 'all', sample: false, people: [me], projects: [], tasks: [], events: [], log: [] }; };
+const blank = () => { const me = { id: 'me', name: L('Yo', 'Me') }; return { v: 1, me: me.id, cur: 'all', sample: false, people: [me], projects: [], tasks: [], events: [], tpl: [], time: [], log: [] }; };
 /* Una etiqueta se escribe siempre igual: en minúsculas y sin numeral */
 const tag = v => String(v ?? '').replace(/[#,]/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase().slice(0, 24);
+/* Los archivos de una tarea: acá va solo el dato, el archivo está en Supabase Storage (app/files.js) */
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/, FMAX = 20, att = l => (Array.isArray(l) ? l : []).filter(f => UUID.test(f?.id)).slice(0, FMAX).map(f => ({ id: f.id, n: String(f.n || L('Archivo', 'File')).slice(0, 120), s: Math.max(0, +f.s || 0), t: String(f.t || '').slice(0, 100), ...(f.w > 0 && f.h > 0 ? { w: Math.round(+f.w), h: Math.round(+f.h) } : {}), by: String(f.by || '').slice(0, 40), at: +f.at || 0 }));
 /* Lo que entra por un archivo se revisa campo por campo */
 function clean(o) {
   if (!o || !Array.isArray(o.tasks) || !Array.isArray(o.projects) || !Array.isArray(o.people)) return null;
   const S = (v, n = 200) => String(v ?? '').slice(0, n), N = v => Number.isFinite(v) ? Math.round(v) : null, A = v => Array.isArray(v) ? v : [], b = blank();
   b.people = o.people.map(p => { const q = { id: S(p.id, 40), name: S(p.name, 60) || '?' }, away = A(p.away).map(w => ({ id: S(w?.id, 40), a: N(w?.a), b: N(w?.b), w: /^[vdto]$/.test(w?.w) ? w.w : 'o' })).filter(w => w.a != null && w.b >= w.a).slice(0, 30); if (away.length) q.away = away; if (p.say) { q.say = S(p.say, 80); q.sayd = N(p.sayd); } return q; }); if (!b.people.length) b.people = blank().people;
   b.projects = o.projects.map(p => ({ id: S(p.id, 40), name: S(p.name, 120) || '?', due: N(p.due), c: N(p.c) ?? D.today(), arc: !!p.arc, ...(p.by ? { by: S(p.by, 40) } : {}) })); const pj = new Set(b.projects.map(p => p.id)), pe = new Set(b.people.map(p => p.id));
-  b.tasks = o.tasks.filter(t => t && pj.has(S(t.p, 40))).map(t => { let s = N(t.s), e = N(t.e); if (s == null || e == null) s = e = s ?? e; if (e < s) e = s; const st = ST.some(x => x.id === t.st) ? t.st : 'todo'; return { id: S(t.id, 40), p: S(t.p, 40), title: S(t.title) || '?', st, who: pe.has(t.who) ? t.who : null, s, e, dep: (Array.isArray(t.dep) ? t.dep : []).map(x => S(x, 40)), hot: !!t.hot, note: S(t.note, 4000), check: (Array.isArray(t.check) ? t.check : []).map(c => ({ t: S(c?.t), d: !!c?.d })), tags: [...new Set((Array.isArray(t.tags) ? t.tags : []).map(tag).filter(Boolean))].slice(0, 8), rep: /^(d|w|2w|m)$/.test(t.rep) ? t.rep : '', c: N(t.c) ?? D.today(), d: st === 'done' ? N(t.d) ?? D.today() : null }; });
+  b.tasks = o.tasks.filter(t => t && pj.has(S(t.p, 40))).map(t => { let s = N(t.s), e = N(t.e); if (s == null || e == null) s = e = s ?? e; if (e < s) e = s; const st = ST.some(x => x.id === t.st) ? t.st : 'todo'; return { id: S(t.id, 40), p: S(t.p, 40), title: S(t.title) || '?', st, who: pe.has(t.who) ? t.who : null, s, e, dep: (Array.isArray(t.dep) ? t.dep : []).map(x => S(x, 40)), hot: !!t.hot, note: S(t.note, 4000), check: (Array.isArray(t.check) ? t.check : []).map(c => ({ t: S(c?.t), d: !!c?.d })), tags: [...new Set((Array.isArray(t.tags) ? t.tags : []).map(tag).filter(Boolean))].slice(0, 8), rep: /^(d|w|2w|m)$/.test(t.rep) ? t.rep : '', c: N(t.c) ?? D.today(), d: st === 'done' ? N(t.d) ?? D.today() : null, ...(A(t.files).length ? { files: att(t.files) } : {}) }; });
   b.events = A(o.events).filter(x => x && N(x.at)).map(x => { const who = [...new Set(A(x.who))].filter(i => pe.has(i)); return { id: S(x.id, 40), p: pj.has(x.p) ? x.p : '', title: S(x.title) || '?', at: N(x.at), len: Math.min(1440, Math.max(5, N(x.len) || 30)), who, no: A(x.no).filter(i => who.includes(i)), url: /^https?:\/\//i.test(x.url) ? S(x.url, 500) : '', note: S(x.note, 40), rep: /^(w|2w)$/.test(x.rep) ? x.rep : '', skip: A(x.skip).map(N).filter(v => v != null).slice(-60), c: N(x.c) ?? D.today() }; });
+  /* Plantillas propias: cada paso guarda en qué día hábil empieza (a) y termina (b), contando desde el primero. Sin fecha, los dos van vacíos */
+  b.tpl = A(o.tpl).filter(x => x && A(x.steps).length).map(x => ({ id: S(x.id, 40), name: S(x.name, 120) || '?', c: N(x.c) ?? D.today(), steps: A(x.steps).slice(0, 200).map((q, i) => { const a = N(q?.a), z = N(q?.b), ok = a >= 0 && z >= a && a != null; return { t: S(q?.t) || '?', a: ok ? Math.min(a, 2000) : null, b: ok ? Math.min(z, 2000) : null, dep: A(q?.dep).map(N).filter(k => k != null && k >= 0 && k !== i && k < 200), check: A(q?.check).map(c => S(c)).filter(Boolean).slice(0, 60), tags: [...new Set(A(q?.tags).map(tag).filter(Boolean))].slice(0, 8), note: S(q?.note, 4000), hot: !!q?.hot, who: pe.has(q?.who) ? q.who : null }; }) }));
+  /* Tiempo anotado: en qué tarea, quién, qué día y cuántos minutos. Con "on" todavía está corriendo, desde ese momento */
+  b.time = A(o.time).filter(x => x && x.who && N(x.day) != null).map(x => ({ id: S(x.id, 40), t: S(x.t, 40), p: S(x.p, 40), n: S(x.n), who: S(x.who, 40), day: N(x.day), m: Math.min(1440, Math.max(0, N(x.m) || 0)), note: S(x.note, 200), ...(N(x.on) > 0 ? { on: N(x.on) } : {}) }));
   b.log = (Array.isArray(o.log) ? o.log : []).slice(0, 400).map(g => ({ id: S(g.id, 40), at: Number(g.at) || Date.now(), who: S(g.who, 40), k: S(g.k, 10), id2: S(g.id2, 40), t: S(g.t), p: S(g.p, 40), a: typeof g.a === 'number' ? g.a : S(g.a, 400), b: typeof g.b === 'number' ? g.b : S(g.b, 1000) }));
   b.me = pe.has(o.me) ? o.me : b.people[0].id; b.cur = pj.has(o.cur) ? o.cur : 'all'; b.sample = !!o.sample; return b;
 }
@@ -93,5 +99,9 @@ let KEY = HOME; const use = k => { KEY = k || HOME; };             // con equipo
 const read = () => { try { return clean(JSON.parse(get(KEY))); } catch { return null; } };
 const save = s => KEY === 'demo' || put(KEY, JSON.stringify(s));   // la prueba sin cuenta no deja nada guardado
 
-window.H = { use, get KEY() { return KEY; }, lang, setLang, translate, D, ST, stName, glyph, id, esc, ini, cascade, reaches, plan, TPL, tag, blank, clean, read, save };
+/* A dónde habla Hermes. La clave es pública: lo que protege los datos son los permisos de la carpeta supabase */
+/* La dirección y la clave pública de Supabase. google prende el botón "Seguir con Google" y su parte en la privacidad */
+const api = { google: false, url: 'https://zghanhhazufuiteduavw.supabase.co', key: 'sb_publishable_5g-t3M0WDRpN7GgPoNK7tg_GQ9p_bfg' };
+
+window.H = { api, FMAX, use, get KEY() { return KEY; }, lang, setLang, translate, D, ST, stName, glyph, id, esc, ini, cascade, reaches, plan, TPL, tag, blank, clean, read, save };
 })();

@@ -1,6 +1,6 @@
 /* La guía de uso. El texto está una sola vez, en guia.html: la app lo pide y lo muestra en su ventana */
 window.Guide = {
-  dress(root) { H.translate(root); if (typeof Plan === 'undefined' ? window.PLANS?.on : Plan.on()) root.querySelectorAll('[data-cost]').forEach(e => { e.hidden = false; }); root.querySelectorAll('[data-g]').forEach(e => { e.innerHTML = H.glyph(e.dataset.g); }); return root; },
+  dress(root) { H.translate(root); if (typeof Plan === 'undefined' ? window.PLANS?.on : Plan.on()) root.querySelectorAll('[data-cost]').forEach(e => { e.hidden = false; }); if (H.api.google) root.querySelectorAll('[data-google]').forEach(e => { e.hidden = false; }); root.querySelectorAll('[data-g]').forEach(e => { e.innerHTML = H.glyph(e.dataset.g); }); return root; },
   async load(url) { const r = await fetch(url); if (!r.ok) throw Error(r.status); return this.dress(document.adoptNode(new DOMParser().parseFromString(await r.text(), 'text/html').getElementById('guia'))); }
 };
 if (document.body.classList.contains('gp')) {

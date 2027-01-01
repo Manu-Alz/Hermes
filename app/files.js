@@ -1,5 +1,5 @@
-/* Los archivos del chat: elegirlos, subirlos, verlos y encontrarlos después.
-   Van a un lugar privado de Supabase Storage (supabase/04_archivos.sql) y se piden con un enlace que vence en una hora.
+/* Los archivos del chat y de las tareas: elegirlos, subirlos, verlos y encontrarlos después.
+   Van a un lugar privado de Supabase Storage (supabase/04_archivos.sql y 07) y se piden con un enlace que vence en una hora.
    De cada foto se sube también una vista previa liviana, con el mismo nombre y .t al final: es la que se ve en la charla. */
 Object.assign(ICON, { clip: '<path d="m19.500 11.500-7.600 7.600a4.700 4.700 0 0 1-6.700-6.700l8-8a3.200 3.200 0 0 1 4.500 4.500l-7.900 7.900a1.600 1.600 0 0 1-2.300-2.300l7.200-7.200"/>', files: '<path d="M4 18.500V6h5.500l2 2.500H20v10z"/>', down: '<path d="M12 4v11M7.500 11l4.500 4.500 4.500-4.500M5 20h14"/>', play: '<path d="M8.500 5.500v13l10-6.500z"/>', talk: '<path d="M4.500 5.500h15v10.500H11l-4.500 3.500V16h-2z"/>' });
 Object.assign(Api, {
@@ -51,12 +51,12 @@ const Files = (() => {
   const sorry = e => toast(e?.gone || /not.found|does not exist/i.test(e?.message) ? L('Ese archivo ya no está.', 'That file is gone.') : oops(e));
 
   /* ---- Elegir y subir. Empieza a subir apenas se elige, así al mandar ya está ---- */
-  const tray = r => trays[r] || [];
+  const tray = r => trays[r] || [], TK = /^t:/, tid = k => k.slice(2);   // las bandejas de una tarea se llaman t:<tarea>, y sus archivos van todos al lugar "t"
   function add(list, room) {
-    if (Plan.locked()) return Plan.stop(); const l = [...list], t = trays[room] ??= []; if (!l.length) return; let no = '';
+    if (Plan.locked()) return Plan.stop(); const l = [...list], t = trays[room] ??= [], own = TK.test(room) && task(tid(room)); if (!l.length || TK.test(room) && !own) return; let no = '';
     for (const file of l) {
-      if (t.length >= TOP) { no = L(`Van hasta ${TOP} archivos por mensaje.`, `Up to ${TOP} files per message.`); break; } if (file.size > MAX) { no = L(`${file.name} pesa ${size(file.size)}. El máximo es 25 MB.`, `${file.name} is ${size(file.size)}. The limit is 25 MB.`); continue; } if (!file.size) { no = L(`${file.name} está vacío.`, `${file.name} is empty.`); continue; }
-      const it = { id: uuid(), file, n: file.name.normalize('NFC').slice(-120), s: file.size, t: typeOf(file), room, team: Api.t(), p: 0 }; t.push(it); begin(it);
+      if (own && t.length + (own.files?.length || 0) >= H.FMAX) { no = L(`Van hasta ${H.FMAX} archivos por tarea.`, `Up to ${H.FMAX} files per task.`); break; } if (!own && t.length >= TOP) { no = L(`Van hasta ${TOP} archivos por mensaje.`, `Up to ${TOP} files per message.`); break; } if (file.size > MAX) { no = L(`${file.name} pesa ${size(file.size)}. El máximo es 25 MB.`, `${file.name} is ${size(file.size)}. The limit is 25 MB.`); continue; } if (!file.size) { no = L(`${file.name} está vacío.`, `${file.name} is empty.`); continue; }
+      const it = { id: uuid(), file, n: file.name.normalize('NFC').slice(-120), s: file.size, t: typeOf(file), room: own ? 't' : room, ...(own ? { task: own.id } : {}), team: Api.t(), p: 0 }; t.push(it); begin(it);
     }
     if (no) toast(no); paint(); clean();
   }
@@ -71,8 +71,13 @@ const Files = (() => {
   function begin(it) {
     it.bad = ''; it.ok = false; live.add(it); it.done = (async () => {
       if (!it.seen) { await look(it); it.seen = true; paint(); } const p = `${it.team}/${it.room}/${it.id}`, go = async (q, b, f) => { if (it.off) throw { stop: true }; it.job = Api.up(q, b, f); await it.job.done; };
-      if (it.pre) await go(p + '.t', it.pre); await go(p, it.file.type === it.t ? it.file : new Blob([it.file], { type: it.t }), v => { it.p = v; tick(it); }); it.p = 1; it.ok = true; tick(it);
+      if (it.pre) await go(p + '.t', it.pre); await go(p, it.file.type === it.t ? it.file : new Blob([it.file], { type: it.t }), v => { it.p = v; tick(it); }); it.p = 1; it.ok = true; tick(it); if (it.task) pinned(it);
     })().catch(async e => { if (!e?.stop) { it.bad = await why(e); it.p = 0; } throw e; }).finally(() => { live.delete(it); paint(); }); it.done.catch(() => { });
+  }
+  /* Terminó de subir lo de una tarea: recién ahora queda anotado en ella. Los que se suben juntos cuentan como un solo movimiento */
+  function pinned(it) {
+    const k = 't:' + it.task; trays[k] = tray(k).filter(x => x !== it); if (!trays[k].length) delete trays[k]; if (Cloud.team?.id !== it.team || !task(it.task) || it.off) return discard([it]);
+    commit(s => { const t = task(it.task); t.files = [...(t.files || []), { ...meta(it), by: S.me, at: Date.now() }]; const g = s.log[0]; return g?.k === 'file' && g.id2 === t.id && g.who === S.me && Date.now() - g.at < 12e4 ? [] : [entry('file', t, { b: it.n })]; });
   }
   const tick = it => $$(`[data-up="${it.id}"]`).forEach(e => { e.style.setProperty('--v', it.p); e.classList.toggle('end', it.ok); });
   async function why(e) {
@@ -88,29 +93,44 @@ const Files = (() => {
   function clean() { if (+ls.get('hermes:tidy') > Date.now() - 864e5) return; ls.put('hermes:tidy', Date.now()); setTimeout(() => Promise.resolve(Api.tidy()).catch(() => { }), 8000); }
 
   function paint() {
+    pins();
     const e = $('.trs'); if (!e) return; const l = tray(Chat.cur), g = $('.log'), end = g && g.scrollHeight - g.scrollTop - g.clientHeight < 80; e.hidden = !l.length; $('.cmp').classList.toggle('has', !!l.length || !!$('#ct')?.value.trim());
     e.innerHTML = l.map((it, i) => `<li class="${mine.has(it.id) ? 'im' : ''}${it.bad ? ' bad' : ''}">${mine.has(it.id) ? `<img src="${mine.get(it.id)}" alt="${esc(it.n)}">` : `<i>${esc(ext(it.n).slice(0, 4)) || ic('files')}</i><span><b>${esc(it.n)}</b><small>${size(it.s)}</small></span>`}${it.bad ? `<button type="button" class="rt" data-tr="${i}" title="${esc(it.bad)}">${ic('rep')}<span>${L('Reintentar', 'Try again')}</span></button>` : `<em class="upb${it.ok ? ' end' : ''}" data-up="${it.id}" style="--v:${it.p}"></em>`}<button type="button" class="qx" data-tx="${i}" aria-label="${L('Quitar', 'Remove')} ${esc(it.n)}">${ic('x')}</button></li>`).join('');
     const w = $('.tw'), say = [...new Set(l.map(it => it.bad).filter(Boolean))].join(' '); if (w && w.textContent !== say) { w.textContent = say; w.hidden = !say; } if (end) g.scrollTop = g.scrollHeight;
   }
+  /* ---- En la ficha de una tarea ---- */
+  const inTask = () => dlg.open && dlgKind === 'task' && $('#tfl') ? dlg.dataset.id : '', mOf = f => ({ room: 't', who: f.by, at: f.at });
+  function pins() {
+    const i = inTask(), t = i && task(i), e = $('#tfl'); if (!t) return; const l = t.files || [], up = tray('t:' + i), v = l.filter(f => kind(f) === 'pic'), d = l.filter(f => kind(f) !== 'pic'), no = guest(), x = f => no ? '' : `<button type="button" class="qx" data-fx="${f.id}" aria-label="${L('Quitar', 'Remove')} ${esc(f.n)}">${ic('x')}</button>`; e.closest('.sec').hidden = no && !l.length;
+    e.innerHTML = `${l.length || up.length ? `<h3>${L('Archivos', 'Files')}<span>${l.length || ''}</span></h3>` : ''}${v.length ? `<div class="gal">${v.map(f => `<div>${pic('t', f)}${x(f)}</div>`).join('')}</div>` : ''}${d.length || up.length ? `<ul>${d.map(f => `<li>${card(f)}${x(f)}</li>`).join('')}${up.map((f, k) => `<li class="ups${f.bad ? ' bad' : ''}">${mine.has(f.id) ? `<img src="${mine.get(f.id)}" alt="">` : `<i>${esc(ext(f.n).slice(0, 4)) || ic('files')}</i>`}<span><b>${esc(f.n)}</b><small>${f.bad ? `${esc(f.bad)} <button type="button" data-fr="${k}">${L('Reintentar', 'Try again')}</button>` : L('Subiendo', 'Uploading')}</small></span>${f.bad ? '' : `<em class="upb" data-up="${f.id}" style="--v:${f.p}"></em>`}<button type="button" class="qx" data-fc="${k}" aria-label="${L('Cancelar', 'Cancel')} ${esc(f.n)}">${ic('x')}</button></li>`).join('')}</ul>` : ''}${no || l.length + up.length >= H.FMAX ? '' : `<button type="button" class="ln" id="tfa"><span>${l.length ? L('Adjuntar otro archivo', 'Attach another file') : L('Adjuntar fotos o archivos', 'Attach photos or files')}</span>${ic('plus')}</button>`}`; fill(e);
+    e.onclick = ev => {
+      const b = q => ev.target.closest(q); let y; if (b('#tfa')) { into = 't:' + i; return inp.click(); }
+      if (y = b('[data-fx]')) { commit(() => { const q = task(i); q.files = q.files.filter(f => f.id !== y.dataset.fx); if (!q.files.length) delete q.files; return []; }); pins(); return toast(L('Archivo quitado.', 'File removed.'), true); }   // el archivo en sí lo borra la limpieza, un día después: así se puede deshacer
+      if (y = b('[data-fc]')) { const [it] = tray('t:' + i).splice(+y.dataset.fc, 1); discard([it]); return pins(); } if (y = b('[data-fr]')) { begin(tray('t:' + i)[+y.dataset.fr]); return pins(); }
+      if (y = b('[data-f]')) { const q = task(i).files || [], f = q.find(z => z.id === y.dataset.f); if (f) open(f, mOf(f), q.filter(z => kind(z) === kind(f)).map(z => ({ f: z, m: mOf(z) })), () => task(i) && !gated() && openTask(i)); }
+    };
+  }
   const inp = document.createElement('input'); inp.type = 'file'; inp.multiple = true; inp.hidden = true; inp.id = 'fin'; inp.setAttribute('aria-label', L('Elegir archivos', 'Choose files')); let into = ''; document.body.append(inp);
-  inp.onchange = () => { add(inp.files, into); inp.value = ''; if (!touch.matches) $('#ct')?.focus(); };
+  inp.onchange = () => { add(inp.files, into); inp.value = ''; if (!touch.matches && !TK.test(into)) $('#ct')?.focus(); };
   const choose = () => { if (Plan.locked()) return Plan.stop(); into = Chat.cur; inp.click(); };
   /* Pegar una captura. Si lo copiado también trae texto (una planilla, por ejemplo), gana el texto */
-  function paste(e) { const l = [...e.clipboardData?.files || []]; if (!l.length || e.clipboardData.getData('text/plain')) return; e.preventDefault(); const d = new Date(), h = `${d.getHours()}.${String(d.getMinutes()).padStart(2, '0')}`; add(l.map(f => /^image\.\w+$/.test(f.name) ? new File([f], `${L('Captura', 'Screenshot')} ${h}.${f.name.split('.').pop()}`, { type: f.type }) : f), Chat.cur); }
-  /* Soltar archivos arriba de la charla */
-  let over = 0; const has = e => [...e.dataTransfer?.types || []].includes('Files'), spot = e => !dlg.open && !gated() && $('.cmp') && e.target.closest?.('.talk'), veil = on => $('.talk')?.classList.toggle('drop', !!on);
+  function paste(e, key = Chat.cur) { const l = [...e.clipboardData?.files || []]; if (!l.length || e.clipboardData.getData('text/plain')) return; e.preventDefault(); const d = new Date(), h = `${d.getHours()}.${String(d.getMinutes()).padStart(2, '0')}`; add(l.map(f => /^image\.\w+$/.test(f.name) ? new File([f], `${L('Captura', 'Screenshot')} ${h}.${f.name.split('.').pop()}`, { type: f.type }) : f), key); }
+  dlg.addEventListener('paste', e => { const i = !guest() && inTask(); if (i) paste(e, 't:' + i); });
+  /* Soltar archivos arriba de la charla o de la ficha de una tarea */
+  let over = 0; const has = e => [...e.dataTransfer?.types || []].includes('Files'), spot = e => gated() || guest() ? '' : inTask() && dlg.contains(e.target) ? 't:' + inTask() : !dlg.open && $('.cmp') && e.target.closest?.('.talk') ? Chat.cur : '', veil = on => { $('.talk')?.classList.toggle('drop', !!on && !TK.test(on)); dlg.classList.toggle('drop', !!on && TK.test(on)); };
   addEventListener('dragover', e => { if (!has(e)) return; e.preventDefault(); const s = spot(e); e.dataTransfer.dropEffect = s ? 'copy' : 'none'; veil(s); clearTimeout(over); over = setTimeout(veil, 180); });
-  addEventListener('drop', e => { if (!has(e)) return; e.preventDefault(); veil(); if (!spot(e)) return; const it = [...e.dataTransfer.items || []], l = [...e.dataTransfer.files].filter((f, i) => !it[i]?.webkitGetAsEntry?.()?.isDirectory); l.length ? add(l, Chat.cur) : toast(L('Las carpetas no se pueden mandar. Soltá los archivos de adentro.', 'Folders cannot be sent. Drop the files inside.')); });
+  addEventListener('drop', e => { if (!has(e)) return; e.preventDefault(); veil(); const to = spot(e); if (!to) return; const it = [...e.dataTransfer.items || []], l = [...e.dataTransfer.files].filter((f, i) => !it[i]?.webkitGetAsEntry?.()?.isDirectory); l.length ? add(l, to) : toast(L('Las carpetas no se pueden mandar. Soltá los archivos de adentro.', 'Folders cannot be sent. Drop the files inside.')); });
   addEventListener('beforeunload', e => { if (live.size || Object.values(trays).some(l => l.length)) e.preventDefault(); });
 
   /* ---- Abrir ---- */
-  async function open(f, m, list) {
-    const k = kind(f); if (/^(pic|vid|aud)$/.test(k)) return view(list?.length ? list : [{ f, m }], Math.max(0, list?.findIndex(x => x.f.id === f.id) ?? 0)); if (k !== 'pdf') return save(f, m);
+  /* back: a dónde se vuelve al cerrar el visor */
+  async function open(f, m, list, back) {
+    const k = kind(f); if (/^(pic|vid|aud)$/.test(k)) return view(list?.length ? list : [{ f, m }], Math.max(0, list?.findIndex(x => x.f.id === f.id) ?? 0), null, back); if (k !== 'pdf') return save(f, m);
     const w = window.open('', '_blank'); try { const u = await Api.link(path(m.room, f)); w ? w.location.href = u : location.assign(u); } catch (e) { w?.close(); sorry(e); }   // la ventana se abre antes de pedir el enlace: si no, el navegador la bloquea
   }
   async function save(f, m) { try { const a = document.createElement('a'); a.href = await Api.link(path(m.room, f), f.n); a.download = f.n; a.rel = 'noopener'; document.body.append(a); a.click(); a.remove(); } catch (e) { sorry(e); } }
-  function view(list, i, jump) {
-    let n = 0; openDlg('view', '<div class="vw"></div>'); const box = $('.vw');
+  function view(list, i, jump, back) {
+    let n = 0; openDlg('view', '<div class="vw"></div>'); if (back) dlg.addEventListener('close', () => setTimeout(() => dlg.open || back()), { once: true }); const box = $('.vw');
     const show = async d => {
       i = (i + d + list.length) % list.length; const { f, m } = list[i], k = kind(f), t = ++n, p = path(m.room, f), many = list.length > 1;
       box.innerHTML = `<header>${av(m.who) || '<span class="av none">?</span>'}<p><b>${esc(f.n)}</b><small>${esc([person(m.who)?.name || L('Alguien que ya no está', 'Someone who left'), since(m.at), size(f.s)].join(' · '))}</small></p>${jump ? `<button type="button" class="btn sq" data-vj aria-label="${L('Ver en la charla', 'Show in the chat')}" title="${L('Ver en la charla', 'Show in the chat')}">${ic('talk')}</button>` : ''}<button type="button" class="btn sq" data-vd aria-label="${L('Descargar', 'Download')}" title="${L('Descargar', 'Download')}">${ic('down')}</button><button type="button" class="btn sq" data-close aria-label="${L('Cerrar', 'Close')}">${ic('x')}</button></header><div class="stg">${k === 'pic' ? `<img class="lo" alt="${esc(f.n)}">` : ''}</div>${many ? `<button type="button" class="btn sq vb" data-v="-1" aria-label="${L('Anterior', 'Previous')}">${ic('left')}</button><button type="button" class="btn sq vb fw" data-v="1" aria-label="${L('Siguiente', 'Next')}">${ic('left')}</button><small class="ct0">${i + 1} / ${list.length}</small>` : ''}`;
@@ -138,6 +158,6 @@ const Files = (() => {
   }
   function click(b) { let x; const l = tray(Chat.cur); if (x = b('[data-tx]')) { const [it] = l.splice(+x.dataset.tx, 1); discard([it]); paint(); return true; } if (x = b('[data-tr]')) { begin(l[+x.dataset.tr]); paint(); return true; } return false; }
   function use() { Object.values(trays).forEach(discard); trays = {}; urls.clear(); pool.clear(); mine.forEach(u => URL.revokeObjectURL(u)); mine.clear(); }
-  return { fix, say, html, fill, add, take, meta, finish, discard, erase, paint, choose, paste, open, shelf, click, use, media: l => l.flatMap(m => m.st ? [] : (m.x.files || []).filter(f => kind(f) === 'pic').map(f => ({ f, m }))), kind, names: m => (m.x.files || []).map(f => f.n).join(', '), any: r => tray(r).length > 0 };
+  return { fix, say, html, fill, pins, add, take, meta, finish, discard, erase, paint, choose, paste, open, shelf, click, use, media: l => l.flatMap(m => m.st ? [] : (m.x.files || []).filter(f => kind(f) === 'pic').map(f => ({ f, m }))), kind, names: m => (m.x.files || []).map(f => f.n).join(', '), any: r => tray(r).length > 0 };
 })();
 ACT0.clip = Files.choose; document.documentElement.style.setProperty('--dt', JSON.stringify(L('Soltá los archivos acá', 'Drop the files here')));

@@ -14,7 +14,7 @@ const days = n => L(n === 1 ? '1 día' : n + ' días', n === 1 ? '1 day' : n + '
 function when(t) { if (t.e == null) return ''; const k = t.e - D.today(); if (t.st === 'done') return D.short(t.d ?? t.e); if (k < 0) return L(`${days(-k)} tarde`, `${days(-k)} late`); return k === 0 ? L('Vence hoy', 'Due today') : k === 1 ? L('Vence mañana', 'Due tomorrow') : D.short(t.e); }
 /* Lo que se ve: proyecto, persona y búsqueda valen para todas las vistas */
 const plain0 = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();   // sin tildes ni mayúsculas, para comparar
-const shown = (o = {}) => { const q = plain0(ui.q.trim()); const w = o.me ? S.me : ui.who, arc = new Set(S.projects.filter(p => p.arc).map(p => p.id)); return S.tasks.filter(t => (S.cur === 'all' ? !arc.has(t.p) : t.p === S.cur) && (!w || t.who === w) && (!ui.tag || t.tags.includes(ui.tag)) && (!q || q.split(/\s+/).every(k => plain0([t.title, t.note, project(t.p)?.name, person(t.who)?.name, ...t.tags].join(' ')).includes(k)))); };
+const shown = (o = {}) => { const q = plain0(ui.q.trim()); const w = o.me ? S.me : ui.who, arc = new Set(S.projects.filter(p => p.arc).map(p => p.id)); return S.tasks.filter(t => (S.cur === 'all' ? !arc.has(t.p) : t.p === S.cur) && (!w || t.who === w) && (!ui.tag || t.tags.includes(ui.tag)) && (!q || q.split(/\s+/).every(k => plain0([t.title, t.note, project(t.p)?.name, person(t.who)?.name, ...t.tags, ...(t.files || []).map(f => f.n)].join(' ')).includes(k)))); };
 
 /* ---- Cambios: se guarda una foto antes, así todo se puede deshacer ---- */
 const snap = () => JSON.stringify(S);
@@ -45,9 +45,10 @@ function setState(t, st) { nextUp = null; if (t.st === st) return []; const a = 
   const n = a === 'done' && task(madeBy.get(t.id)); if (n && n.st === 'todo') { t.rep = n.rep; S.tasks = S.tasks.filter(x => x !== n); madeBy.delete(t.id); } return [entry('st', t, { a, b: st })]; }
 /* Las que se repiten: al terminar una, aparece la próxima. Si venía atrasada, salta hasta la primera fecha que todavía no pasó */
 const REP = { d: [L('Cada día hábil', 'Every workday'), n => D.next(n + 1)], w: [L('Cada semana', 'Every week'), n => n + 7], '2w': [L('Cada 2 semanas', 'Every 2 weeks'), n => n + 14], m: [L('Cada mes', 'Every month'), (n, k) => D.addMonth(n, k)] };
+const withFiles = t => t.files ? { files: t.files.map(f => ({ ...f })) } : {};   // una copia apunta a los mismos archivos: no se suben de nuevo
 function again(t) {
   const e0 = t.e ?? D.today(), len = t.s == null ? 0 : t.e - t.s; let e = e0, k = 0; do { k++; e = t.rep === 'm' ? D.addMonth(e0, k) : REP[t.rep][1](e); } while (e <= D.today() && k < 800);
-  nextUp = { id: H.id(), p: t.p, title: t.title, st: 'todo', who: t.who, s: e - len, e, dep: [], hot: t.hot, note: t.note, check: t.check.map(c => ({ t: c.t, d: false })), tags: [...t.tags], rep: t.rep, c: D.today(), d: null }; t.rep = ''; madeBy.set(t.id, nextUp.id); S.tasks.push(nextUp);
+  nextUp = { id: H.id(), p: t.p, title: t.title, st: 'todo', who: t.who, s: e - len, e, dep: [], hot: t.hot, note: t.note, check: t.check.map(c => ({ t: c.t, d: false })), tags: [...t.tags], rep: t.rep, c: D.today(), d: null, ...withFiles(t) }; t.rep = ''; madeBy.set(t.id, nextUp.id); S.tasks.push(nextUp);
 }
 const sayDone = () => L('Hecha.', 'Done.') + (nextUp ? ' ' + L(`La próxima vence el ${D.long(nextUp.e)}.`, `The next one is due on ${D.long(nextUp.e)}.`) : '');
 /* Mover fechas y correr lo que depende */
@@ -86,7 +87,7 @@ const fltBar = () => { const l = filt(); return l.length ? `<div class="flt" rol
 const headBar = (h, right = '', ppl = true) => `<div class="bar"><h1>${h}</h1><div class="bar-r">${right}${FLT[ui.view]?.includes('t') ? tagBar() : ''}${ppl ? peopleBar() : ''}</div></div>${fltBar()}`;
 /* Enlaces que se pueden tocar y menciones a la vista, en lo que escribe la gente */
 const rich = s => { let h = esc(s).replace(/https?:\/\/[^\s<]+[^\s<.,;:!?)]/g, u => `<a href="${u}" target="_blank" rel="noopener noreferrer">${u.replace(/^https?:\/\/(www\.)?/, '').slice(0, 46)}</a>`); S.people.forEach(p => { if (p.name.length > 1) h = h.split('@' + esc(p.name)).join(`<b class="at">@${esc(p.name)}</b>`); }); return h; };
-const empty = () => openPj().length || project(S.cur) ? '' : guest() ? `<div class="empty"><h2>${L('Todavía no hay proyectos', 'No projects yet')}</h2><p>${L('Cuando el equipo cree uno, lo vas a ver acá.', 'When the team creates one, you will see it here.')}</p></div>` : `<div class="empty"><h2>${L('¿Qué tenés que entregar?', 'What do you need to deliver?')}</h2><p>${L('Poné un nombre y una fecha. Hermes te arma los pasos para llegar.', 'Give it a name and a date. Hermes lays out the steps to get there.')}</p><div><button class="btn go" data-act="newproj">${L('Crear un proyecto', 'Create a project')}</button><button class="btn" data-act="guide">${L('Ver cómo se usa', 'See how it works')}</button></div></div>`;
+const empty = () => openPj().length || project(S.cur) ? '' : guest() ? `<div class="empty"><h2>${L('Todavía no hay proyectos', 'No projects yet')}</h2><p>${L('Cuando el equipo cree uno, lo vas a ver acá.', 'When the team creates one, you will see it here.')}</p></div>` : `<div class="empty"><h2>${L('¿Qué tenés que entregar?', 'What do you need to deliver?')}</h2><p>${L('Poné un nombre y una fecha. Hermes te arma los pasos para llegar.', 'Give it a name and a date. Hermes lays out the steps to get there.')}</p><div><button class="btn go" data-act="newproj">${L('Crear un proyecto', 'Create a project')}</button><button class="btn" data-act="guide">${L('Ver cómo se usa', 'See how it works')}</button></div><p><button type="button" class="lk" data-act="bring">${L('Ya tengo mis tareas en Trello o Excel', 'I already have my tasks in Trello or Excel')}</button></p></div>`;
 
 /* ---- Arrastre: con mouse arranca al mover; con el dedo, al mantener apretado (así se puede deslizar la página) ---- */
 let dragging = false, justDragged = 0;

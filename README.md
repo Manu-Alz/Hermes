@@ -22,8 +22,13 @@ HTML, CSS y JavaScript sin instalación ni compilación. Se sube tal cual a GitH
 | `app/recap.js` | El resumen de la semana: se arma con las tareas, se retoca y se copia, se comparte o se manda al chat |
 | `app/find.js` | El buscador (`Ctrl+K`), los ajustes, el archivo de proyectos, la copia de un proyecto y las fechas para el calendario |
 | `app/more.css` | Estilos de todo lo anterior |
+| `app/share.js` | El enlace para clientes y la conexión con el calendario de cada persona |
+| `app/bring.js` | Traer tareas de Trello, Excel, CSV o celdas pegadas. Lee todo en el navegador: el archivo no se manda a ningún lado |
+| `app/time.js` | Las horas: el reloj, lo anotado a mano y las sumas |
+| `app/extra.css` | Estilos de los archivos en las tareas, el enlace para clientes, las plantillas propias, traer tareas, las horas y el botón de Google |
+| `ver.html`, `ver.css`, `ver.js` | Lo que ve un cliente con el enlace de un proyecto (`ver#clave`). No pide cuenta ni carga la app |
 | `app/chat.js`, `app/chat.css` | El chat: todo el equipo, uno por proyecto y de a dos. `Api` es lo único que habla con la base para chat y notas |
-| `app/files.js`, `app/files.css` | Los archivos del chat: elegir, arrastrar o pegar, subir, ver y encontrar. `Api` suma acá lo que habla con Storage |
+| `app/files.js`, `app/files.css` | Los archivos del chat y de las tareas: elegir, arrastrar o pegar, subir, ver y encontrar. `Api` suma acá lo que habla con Storage |
 | `app/notes.js`, `app/notes.css` | Las notas en vivo. El editor es Quill, que se baja al abrir la primera nota |
 | `app/meet.js`, `app/meet.css` | Reuniones, ausencias, estado de cada persona y la vista Equipo |
 | `app/demo.js` | La prueba sin cuenta (`app/#probar`): la app de verdad con un equipo de ejemplo que vive en la memoria. Cambia `Api` por una de mentira y mueve a los compañeros |
@@ -39,6 +44,8 @@ HTML, CSS y JavaScript sin instalación ni compilación. Se sube tal cual a GitH
 | `supabase/04_archivos.sql` | El lugar privado para los archivos del chat, sus permisos y sus topes |
 | `supabase/05_permisos_papelera_cuenta.sql` | Roles, papelera, pasar el equipo y borrar la cuenta |
 | `supabase/06_avisos.sql` | A quién avisarle y de qué, y la limpieza de todos los días |
+| `supabase/07_vencimientos_clientes_horas.sql` | El aviso de lo que vence, los enlaces para clientes, las direcciones de calendario, las horas, las plantillas propias y los archivos de las tareas |
+| `supabase/functions/calendario/` | Arma el calendario (`.ics`) que leen Google, Apple y Outlook. `verify_jwt` apagado porque esos programas no pueden mandar una sesión: lo que protege es la clave de la dirección |
 | `supabase/functions/avisos/` | Cifra y manda los avisos. La llama la base; `verify_jwt` apagado porque no recibe ningún dato |
 | `supabase/functions/archivos/` | Borra los archivos que quedaron sin dueño: equipos borrados y subidas que nunca se mandaron. `verify_jwt` apagado porque controla la cuenta por su lado |
 | `supabase/functions/plan/` | Habla con Polar, que cobra. Se publica en Supabase como la función `plan`, con `verify_jwt` apagado porque controla la cuenta por su lado |
@@ -57,7 +64,13 @@ HTML, CSS y JavaScript sin instalación ni compilación. Se sube tal cual a GitH
 - **Permisos:** cada equipo ve únicamente lo suyo. Se entra con uno de dos enlaces, para trabajar o solo para mirar, que cambian cuando alguien sale. Los roles son `admin`, `member` y `guest` (solo mira), y una sola persona es `owner`: la que paga y la única que puede borrar el equipo. `guest()`, `boss()` y `barred()` (`app/ui.js`) esconden lo que no corresponde, pero quien decide es la base. Un botón nuevo que cambie algo tiene que pasar por `commit()` o por `barred()`.
 - **Chat y quien solo mira:** si en el equipo hay alguien así, los mensajes en vivo salen por el canal `chat:<equipo>`, donde esa persona no entra.
 - **Papelera:** la base guarda sola lo que se borra. Recuperar es volver a agregarlo con el mismo `id`; al entrar, sale de la papelera.
-- **Avisos:** cada dispositivo se anota en `private.devices`. Las claves con las que se firman las arma la función `avisos` la primera vez y quedan en la base; si se pierden, hay que volver a prender los avisos en cada dispositivo. En el iPhone solo andan con Hermes agregado a la pantalla de inicio. La clave de `app/cloud.js` es pública a propósito: lo que protege son los permisos del SQL.
+- **Avisos:** cada dispositivo se anota en `private.devices`. Las claves con las que se firman las arma la función `avisos` la primera vez y quedan en la base; si se pierden, hay que volver a prender los avisos en cada dispositivo. En el iPhone solo andan con Hermes agregado a la pantalla de inicio. La clave de `shared/store.js` es pública a propósito: lo que protege son los permisos del SQL.
+- **Lo que vence:** un solo aviso por día y por persona, a la hora que elija en Ajustes (9:00 si no toca nada), según la zona horaria de su dispositivo.
+- **Archivos en las tareas:** van al mismo lugar que los del chat (`<equipo>/t/<id>`) y suman al mismo tope. La lista está en la tarea (`files`). Los que no quedaron en ninguna tarea se borran al día siguiente.
+- **Enlace para clientes:** uno por proyecto. La base devuelve solo nombre, estado, fechas y, si se pide, quién hace cada tarea (`share_view`). Apagarlo borra la clave para siempre. La visita propia, desde «Ver lo que ve», no cuenta (`ver#clave/yo`).
+- **Calendario conectado:** cada persona tiene una dirección por equipo. Deja de andar si sale del equipo. Google decide cada cuánto vuelve a leerla, y puede tardar hasta un día.
+- **Horas:** cada anotación es una fila de `items` (tipo `time`). Con `on` todavía está corriendo, y cada persona tiene una sola así. Solo las cambian quien las anotó y quien administra; quien solo mira no las recibe. Son de la tarea: si cambia de proyecto, sus horas la siguen.
+- **Plantillas propias:** filas de tipo `tpl`. Los pasos se guardan en días hábiles desde el primero y se estiran o se achican para terminar el día de la entrega.
 - **Logo:** está en `shared/logo.js`. La carga anima cada pieza de `mark` (una por cada `Z`) y cada letra de `letters`. También está copiado en el ícono de las dos `index.html`.
 - **Idiomas:** español e inglés, según el navegador. En el HTML, el inglés va en `data-en`; en el código, `L('español', 'inglés')`.
 - **Pasos automáticos:** las plantillas `TPL` en `shared/store.js`, una por tipo de proyecto (`STEPS` es la común). El número es cuánto pesa cada paso en el tiempo total.
@@ -77,6 +90,18 @@ HTML, CSS y JavaScript sin instalación ni compilación. Se sube tal cual a GitH
 1. **Authentication → URL Configuration:** en *Site URL*, `https://manu-alz.github.io/Hermes/`; en *Redirect URLs*, `https://manu-alz.github.io/Hermes/app/index.html`. Va con `index.html` porque los mails mandan ahí; la app acorta la dirección al abrirse.
 2. **Authentication → Emails → SMTP:** conectar un servicio de mail propio. Mientras no esté, Supabase solo le escribe a los integrantes de la organización, así que nadie más puede confirmar su cuenta ni recuperar la contraseña.
 3. El plan gratis pausa el proyecto si pasa un tiempo sin uso. Se reactiva desde el panel.
+
+## Entrar con Google
+
+Ya está hecho pero apagado, porque Google pide que lo autorice el dueño de la página. Es gratis. Para prenderlo:
+
+1. En [Google Cloud](https://console.cloud.google.com/), crear un proyecto. En **Google Auth Platform** completar el nombre (Hermes), un mail de contacto y elegir público **External**.
+2. En **Clients**, crear uno de tipo **Web application**. En *Authorized JavaScript origins* va `https://manu-alz.github.io`; en *Authorized redirect URIs*, `https://zghanhhazufuiteduavw.supabase.co/auth/v1/callback`.
+3. En **Audience**, tocar **Publish app**. Si no, solo entran las personas anotadas como prueba.
+4. En Supabase, **Authentication → Sign In / Providers → Google**: prenderlo y pegar el *Client ID* y el *Client Secret*. El secreto no va nunca en este repositorio.
+5. Poner `google: true` en `shared/store.js` y publicar. Aparecen el botón y su parte en la privacidad.
+
+Quien ya tenía cuenta con ese mismo mail entra a la misma cuenta. Google muestra la dirección de Supabase al entrar; para que diga Hermes hace falta el dominio propio.
 
 ## La suscripción
 

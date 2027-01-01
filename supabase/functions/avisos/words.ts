@@ -17,10 +17,16 @@ export function words(l: N[], lang: string, tz: string) {
       case "date": return T(w, x.b === "" || x.b == null ? L(`Dejó sin fecha ${t}.`, `Removed the date from ${t}.`) : L(`Movió ${t} al ${day(+x.b)}.`, `Moved ${t} to ${day(+x.b)}.`), task);
       case "meet": return T(w, L(`Te espera en ${t}`, `Is expecting you at ${t}`) + (+x.a ? `: ${when(+x.a)}.` : "."), go(n, "reunion", x.i));
       case "soon": return T(x.t, L(`Empieza a las ${at(x.s)}.`, `Starts at ${at(x.s)}.`), go(n, "reunion", x.i));
+      // Lo que vence: un aviso por día. x.n es lo de hoy, x.y lo de ayer, x.o lo que viene atrasado de antes y x.l los primeros nombres
+      case "due": {
+        const hoy = x.n > 0, c = hoy ? x.n : x.y, late = hoy ? x.y + x.o : x.o, names = (x.l || []).slice(0, c).map((i: { t: string }) => q(i.t)).join(", ") + (c > 3 ? L(` y ${c - 3} más`, ` and ${c - 3} more`) : "") + ".";
+        return T(hoy ? L(c === 1 ? "Hoy vence 1 tarea" : `Hoy vencen ${c} tareas`, `${c} ${c === 1 ? "task is" : "tasks are"} due today`) : L(c === 1 ? "Ayer venció 1 tarea" : `Ayer vencieron ${c} tareas`, `${c} ${c === 1 ? "task was" : "tasks were"} due yesterday`),
+          names + (late ? L(late === 1 ? " Hay 1 más atrasada." : ` Hay ${late} más atrasadas.`, ` ${late} more ${late === 1 ? "is" : "are"} late.`) : ""), c + late === 1 ? go(n, "tarea", x.l[0].i) : go(n, "dia", ""));
+      }
       default: return null;
     }
   };
-  const all = l.map(one).filter((m) => m !== null), chat = (n: string) => /^[me]:/.test(n), moves = all.filter((m) => !chat(m.tag));
+  const all = l.map(one).filter((m) => m !== null), chat = (n: string) => /^[mev]:/.test(n), moves = all.filter((m) => !chat(m.tag));
   // Un cambio en grupo no llena la pantalla: más de tres movimientos juntos van en uno solo
   return moves.length > 3 ? [...all.filter((m) => chat(m.tag)), { title: "Hermes", body: L(`Hay ${moves.length} novedades en tus tareas.`, `${moves.length} updates on your tasks.`), tag: moves[0].tag, go: go(l.find((n) => n.tag === moves[0].tag)!, "dia", ""), lang }] : all;
 }

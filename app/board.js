@@ -14,7 +14,7 @@ VIEWS.board = {
     ${t.tags.length ? `<p class="tgs">${t.tags.map(g => `<span class="tg">${esc(g)}</span>`).join('')}</p>` : ''}
     ${wait ? `<p class="wait">${L('Espera a', 'Waiting for')}: ${esc(wait.title)}</p>` : ''}
     ${c.length && t.st !== 'done' ? `<div class="prog" role="img" aria-label="${n} ${L('de', 'of')} ${c.length} ${L('pasos', 'steps')}" title="${n} ${L('de', 'of')} ${c.length} ${L('pasos', 'steps')}">${c.map((x, k) => `<i${k < n ? ' class="on"' : ''}></i>`).join('')}</div>` : ''}
-    <footer>${hot ? `<span class="hot">${L('Urgente', 'Urgent')}</span>` : ''}${w ? `<span class="due">${w}</span>` : ''}${t.rep ? `<span class="rp" title="${REP[t.rep][0]}">${ic('rep')}</span>` : ''}${t.who ? av(t.who) : ''}</footer></article>`;
+    <footer>${hot ? `<span class="hot">${L('Urgente', 'Urgent')}</span>` : ''}${w ? `<span class="due">${w}</span>` : ''}${t.rep ? `<span class="rp" title="${REP[t.rep][0]}">${ic('rep')}</span>` : ''}${t.files ? `<span class="rp cn" title="${L('Archivos', 'Files')}">${ic('clip')}${t.files.length}</span>` : ''}${t.who ? av(t.who) : ''}</footer></article>`;
   },
   /* En el celular se arranca en Por hacer: es lo que se viene a mirar */
   after(v, o) { const b = $('.board', v); if (!b) return; if (o.fresh && innerWidth <= 760) this.stage('todo', true); b.onscroll = () => this.at(); requestAnimationFrame(() => this.at()); },
