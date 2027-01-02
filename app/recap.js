@@ -3,7 +3,7 @@ function openRecap() {
   const T = D.today(), o = { w: 0, p: project(S.cur) ? S.cur : 'all', done: 1, now: 1, next: 1, late: 1, who: 0 }; try { const s = JSON.parse(ls.get('hermes:recap')); ['done', 'now', 'next', 'late', 'who'].forEach(k => { if (k in s) o[k] = +!!s[k]; }); } catch { }
   const pjs = () => openPj().filter(p => o.p === 'all' || p.id === o.p).concat(project(o.p)?.arc ? project(o.p) : []), cap = s => s[0].toUpperCase() + s.slice(1);
   function text() {
-    const a = T - D.dow(T) - 7 * o.w, z = a + 6, by = (x, y) => (x.e ?? 1e9) - (y.e ?? 1e9), to = t => t.e == null ? '' : t.e === T ? L(', para hoy', ', due today') : L(`, para el ${D.short(t.e)}`, `, due ${D.short(t.e)}`), nm = t => o.who && person(t.who) ? ` (${person(t.who).name})` : '';
+    const a = T - D.dow(T) - 7 * o.w, z = a + 6, by = (x, y) => (x.e ?? 1e9) - (y.e ?? 1e9), to = t => t.e == null ? '' : t.e === T ? L(', para hoy', ', due today') : L(`, para el ${D.short(t.e)}`, `, due ${D.short(t.e)}`), nm = t => o.who && t.who ? ` (${namesOf(hands(t))})` : '';
     const parts = pjs().map(p => {
       const l = S.tasks.filter(t => t.p === p.id && t.st !== 'idea'), open = l.filter(t => t.st !== 'done').sort(by), sec = (on, n, q, f) => on && q.length ? `${n}\n${q.map(t => `• ${t.title}${f(t)}${nm(t)}`).join('\n')}` : '', lt = t => o.late && late(t);
       const b = [sec(o.done, L('Terminado', 'Finished'), l.filter(t => t.st === 'done' && t.d >= a && t.d <= z).sort((x, y) => x.d - y.d), () => ''), sec(o.now, L('En marcha', 'In progress'), open.filter(t => (t.st === 'doing' || t.st === 'review') && !lt(t)), t => late(t) ? '' : to(t)),

@@ -4,7 +4,7 @@
    Ahí también se prende "Seguir con Google" (está explicado en README.md). */
 const CLOUD = { ...H.api, lib: 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js', sri: 'sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p' };
 const ls = { mem: null, get: k => { if (ls.mem) return ls.mem.get(k) ?? null; try { return localStorage.getItem(k); } catch { return null; } }, put: (k, v) => { if (ls.mem) return void ls.mem.set(k, v == null ? null : String(v)); try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch { } } };
-const KINDS = ['people', 'projects', 'tasks', 'events', 'tpl', 'time', 'log'];
+const KINDS = ['people', 'projects', 'tasks', 'events', 'tpl', 'time', 'cols', 'log'];
 const Cloud = (() => {
   let sb = null, user = null, team = null, ch = null, dm = null, lv = null, tk = null, adios = '', raw = new Map(), base = new Map(), dirty = new Set(), queue = [], loading = false, busy = false, wait = 1500, timer = 0, paint = 0, here = [], off = false, out = false;
   const row = k => { const i = k.indexOf(':'); return [k.slice(0, i), k.slice(i + 1)]; }, pk = () => 'hermes:p:' + team.id;
@@ -21,7 +21,7 @@ const Cloud = (() => {
   const teams = async () => { await client(); return user ? ok(sb.rpc('my_teams')) : []; };
 
   /* ---- Armar el estado con lo del servidor más lo propio que todavía no salió ---- */
-  const build = () => { const o = { people: [], projects: [], tasks: [], events: [], tpl: [], time: [], log: [], me: team.me, cur: S.cur }; raw.forEach((d, k) => o[row(k)[0]]?.push(d)); o.tpl.sort((a, b) => String(a.name).localeCompare(b.name)); o.time.sort((a, b) => b.day - a.day || (a.id < b.id ? -1 : 1)); o.log.sort((a, b) => b.at - a.at); o.people.sort((a, b) => String(a.name).localeCompare(b.name)); o.projects.sort((a, b) => a.c - b.c); o.events.sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : 1)); o.tasks.sort((a, b) => a.c - b.c || (a.s ?? 1e9) - (b.s ?? 1e9) || (a.e ?? 1e9) - (b.e ?? 1e9) || (a.id < b.id ? -1 : 1)); S = H.clean(o); base = index(S); H.save(S); if (ui.who && !person(ui.who)) ui.who = null; if (S.cur !== 'all' && !project(S.cur)) S.cur = 'all'; };
+  const build = () => { const o = { people: [], projects: [], tasks: [], events: [], tpl: [], time: [], cols: [], log: [], me: team.me, cur: S.cur }; raw.forEach((d, k) => o[row(k)[0]]?.push(d)); o.tpl.sort((a, b) => String(a.name).localeCompare(b.name)); o.time.sort((a, b) => b.day - a.day || (a.id < b.id ? -1 : 1)); o.log.sort((a, b) => b.at - a.at); o.people.sort((a, b) => String(a.name).localeCompare(b.name)); o.projects.sort((a, b) => a.c - b.c); o.events.sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : 1)); o.tasks.sort((a, b) => a.c - b.c || (a.s ?? 1e9) - (b.s ?? 1e9) || (a.e ?? 1e9) - (b.e ?? 1e9) || (a.id < b.id ? -1 : 1)); S = H.clean(o); base = index(S); H.save(S); if (ui.who && !person(ui.who)) ui.who = null; if (S.cur !== 'all' && !project(S.cur)) S.cur = 'all'; };
   /* Redibuja sin pisar lo que se está escribiendo en una ventana abierta */
   const fresh = o => {
     build(); draw(o); if (!dlg.open) return; const i = dlg.dataset.id, a = document.activeElement;
@@ -54,7 +54,7 @@ const Cloud = (() => {
   }
   function revert(diff) {
     const now = index(S); let skipped = 0; diff.forEach(([k, a, b]) => { if ((now.get(k) ?? null) !== b && !k.startsWith('log:')) return skipped++; const [kind, id] = row(k), l = S[kind], i = l.findIndex(x => x.id === id); a == null ? i >= 0 && l.splice(i, 1) : i >= 0 ? l[i] = JSON.parse(a) : l.push(JSON.parse(a)); });
-    if (S.cur !== 'all' && !project(S.cur)) S.cur = 'all'; H.save(S); push(true); return skipped;
+    S.cols.sort((x, y) => x.o - y.o); if (S.cur !== 'all' && !project(S.cur)) S.cur = 'all'; H.save(S); push(true); return skipped;
   }
   async function flush() {
     clearTimeout(timer); if (busy || loading || !team || !sb || !user || !dirty.size) return; busy = true; const t = team.id, sent = [...dirty].slice(0, 400).map(k => [k, base.get(k) ?? null]);
@@ -163,7 +163,7 @@ function openNewTeam(why) {
   if (!more) wireOut(); $('#gn').focus({ preventScroll: true }); send('#gf', async () => {
     const name = $('#gn').value.trim(), who = $('#gm').value.trim(); if (!name || !who) return L('Completá los dos nombres.', 'Fill in both names.'); let me = H.id(), seed = []; if (more && Cloud.pending && !await lose()) return;
     /* "me" es igual en todos los navegadores: al subir se cambia por uno propio */
-    const bring = has && $('#gs').checked; if (bring) { const c = H.clean(JSON.parse(JSON.stringify(s))), old = c.me; if (old !== 'me') me = old; c.people.forEach(p => { if (p.id === old) { p.id = me; p.name = who; } }); c.tasks.forEach(t => { if (t.who === old) t.who = me; }); c.log.forEach(g => { if (g.who === old) g.who = me; }); seed = KINDS.flatMap(k => c[k].map(d => ({ kind: k, id: d.id, d }))); }
+    const bring = has && $('#gs').checked; if (bring) { const c = H.clean(JSON.parse(JSON.stringify(s))), old = c.me; if (old !== 'me') me = old; c.people.forEach(p => { if (p.id === old) { p.id = me; p.name = who; } }); c.tasks.forEach(t => setHands(t, hands(t).map(w => w === old ? me : w))); c.log.forEach(g => { if (g.who === old) g.who = me; }); seed = KINDS.flatMap(k => c[k].map(d => ({ kind: k, id: d.id, d }))); }
     const id = await Cloud.ok(Cloud.sb.rpc('create_team', { team_name: name, person_id: me, person_name: who, seed })); if (bring) ls.put('hermes:up', '1'); const t = (await Cloud.teams()).find(x => x.id === id); closeDlg(); Cloud.drop(); await Plan.load(id); Cloud.enter(t); if (Plan.never()) return; if (more) { openTeam(); toast(L('Equipo creado. Mandales el enlace para que entren.', 'Team created. Send them the link so they can join.')); } else { want = !bring; inside(); }
   });
 }

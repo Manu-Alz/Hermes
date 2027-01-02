@@ -22,6 +22,10 @@ HTML, CSS y JavaScript sin instalación ni compilación. Se sube tal cual a GitH
 | `app/recap.js` | El resumen de la semana: se arma con las tareas, se retoca y se copia, se comparte o se manda al chat |
 | `app/find.js` | El buscador (`Ctrl+K`), los ajustes, el archivo de proyectos, la copia de un proyecto y las fechas para el calendario |
 | `app/more.css` | Estilos de todo lo anterior |
+| `app/cols.js` | Las columnas del tablero que arma cada equipo |
+| `app/start.js` | Los primeros pasos de quien recién entra |
+| `shared/faults.js`, `app/faults.js` | El aviso de errores: lo que se manda, y la lista para quien está a cargo |
+| `404.html`, `404.css`, `404.js` | Lo que se ve en una dirección que no existe. GitHub Pages la usa sola |
 | `app/share.js` | El enlace para clientes y la conexión con el calendario de cada persona |
 | `app/bring.js` | Traer tareas de Trello, Excel, CSV o celdas pegadas. Lee todo en el navegador: el archivo no se manda a ningún lado |
 | `app/time.js` | Las horas: el reloj, lo anotado a mano y las sumas |
@@ -44,6 +48,7 @@ HTML, CSS y JavaScript sin instalación ni compilación. Se sube tal cual a GitH
 | `supabase/04_archivos.sql` | El lugar privado para los archivos del chat, sus permisos y sus topes |
 | `supabase/05_permisos_papelera_cuenta.sql` | Roles, papelera, pasar el equipo y borrar la cuenta |
 | `supabase/06_avisos.sql` | A quién avisarle y de qué, y la limpieza de todos los días |
+| `supabase/08_columnas_varias_personas_errores.sql` | Las columnas propias, varias personas por tarea y el aviso de errores |
 | `supabase/07_vencimientos_clientes_horas.sql` | El aviso de lo que vence, los enlaces para clientes, las direcciones de calendario, las horas, las plantillas propias y los archivos de las tareas |
 | `supabase/functions/calendario/` | Arma el calendario (`.ics`) que leen Google, Apple y Outlook. `verify_jwt` apagado porque esos programas no pueden mandar una sesión: lo que protege es la clave de la dirección |
 | `supabase/functions/avisos/` | Cifra y manda los avisos. La llama la base; `verify_jwt` apagado porque no recibe ningún dato |
@@ -76,11 +81,15 @@ HTML, CSS y JavaScript sin instalación ni compilación. Se sube tal cual a GitH
 - **Pasos automáticos:** las plantillas `TPL` en `shared/store.js`, una por tipo de proyecto (`STEPS` es la común). El número es cuánto pesa cada paso en el tiempo total.
 - **Campos nuevos:** todo lo que se guarda en una tarea o un proyecto tiene que estar en `clean()` (`shared/store.js`); lo que no figura ahí se descarta al cargar. No hace falta tocar Supabase.
 - **Tareas que se repiten:** al terminar una, `again()` (`app/ui.js`) crea la próxima y le pasa la repetición. Si venía atrasada, salta a la primera fecha que todavía no pasó.
+- **Varias personas por tarea:** la primera va en `who` y el resto en `also`, que solo existe si hay más de una. Se leen y se cambian con `hands()`, `does()` y `setWho()` (`app/ui.js`); en la base, con `private.does()`. No comparar `who` directamente.
+- **Columnas propias:** cada columna es una fila de `items` (tipo `cols`); sin filas, son las cinco de siempre. Cada una cuenta como un estado (`k`), y eso es lo que queda en `st`: los atrasos, los números, los avisos y el enlace para clientes no saben de columnas. `col` dice en cuál está y solo existe si no es la de ese estado. Si la columna ya no está, `colOf()` la ubica en la que corresponda.
+- **Aviso de errores:** si algo se rompe, `shared/faults.js` manda el mensaje (con lo que va entre comillas tapado), el archivo y la línea, la pantalla y el navegador. Nunca quién era ni qué había escrito. Los iguales se suman y se borran solos a los 90 días. En la computadora de quien programa no se manda nada.
+- **Quién ve los errores:** solo las cuentas de `private.staff`. Les aparece «Errores de Hermes» en Ajustes y les llega un aviso, como mucho uno por hora. Para anotar una cuenta, en el editor SQL de Supabase: `insert into private.staff select id from auth.users where email = '…';`
 - **Anotar rápido:** `words()` (`app/today.js`) entiende la fecha al final, `#etiqueta`, `@persona` y `!`, en los dos idiomas.
 - **Botón Atrás:** `go()` (`app/ui.js`) suma un paso al historial por pantalla. Con algo abierto encima (una ventana, el menú, una charla o una nota en el celular), Atrás cierra eso y se queda en la pantalla. Lo que se abra encima tiene que llamar a `stay()` y cerrarse en `unpile()`.
 - **Filtros:** `FLT` (`app/ui.js`) dice cuáles cuentan en cada vista. Si hay uno puesto, se ve la tira «Solo se ve», con la cruz para sacarlo.
 - **Preguntas de confirmación:** `await sure(título, texto, botón)` (`app/dialogs.js`), en vez de las del navegador.
-- **Novedades:** lo que hizo otra persona y le toca a uno (`forMe()`, `app/today.js`). Qué está visto se guarda en cada dispositivo. `ring_log()` (`supabase/06_avisos.sql`) decide lo mismo para los avisos con Hermes cerrado: si cambia una, hay que cambiar la otra.
+- **Novedades:** lo que hizo otra persona y le toca a uno (`forMe()`, `app/today.js`). Qué está visto se guarda en cada dispositivo. `ring_log()` (`supabase/08_columnas_varias_personas_errores.sql`) decide lo mismo para los avisos con Hermes cerrado: si cambia una, hay que cambiar la otra.
 - **Enlace a una tarea:** `app/#tarea=…`. Solo lo abre alguien del equipo.
 - **Cómo se ve la app:** el trabajo pasa sobre una placa neutra, como la de la portada. En la computadora los proyectos están en la barra de la izquierda, con las plumas del logo que se llenan según lo hecho; en el celular se eligen en el desplegable de arriba. El naranja queda para lo que está en curso, lo urgente y el día de hoy; el rosa, solo para lo atrasado.
 - **Teclas en la app:** `N` tarea nueva, `/` o `Ctrl+K` buscar, `1` a `9` cambiar de vista, `Ctrl+Z` deshacer, `?` abrir la guía. En el Gantt, las flechas mueven la barra elegida.

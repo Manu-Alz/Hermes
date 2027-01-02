@@ -12,6 +12,7 @@ export function words(l: N[], lang: string, tz: string) {
       case "at": return T(`${w}, ${x.p ? L(`en ${x.p}`, `in ${x.p}`) : L("en Todo el equipo", "in Everyone")}`, text(x), go(n, "charla", x.room));
       case "com": return T(L(`${w} comentó en ${t}`, `${w} commented on ${t}`), text(x), task);
       case "who": return T(w, L(`Te pasó ${t}.`, `Assigned ${t} to you.`), task);
+      case "err": return T(L("Hermes falló", "Hermes failed"), `${x.p ? x.p + ": " : ""}${x.t}`, go(n, "errores", ""));
       case "add": return T(w, L(`Te dejó una tarea nueva: ${t}.`, `Gave you a new task: ${t}.`), task);
       case "st": return T(w, x.b === "done" ? L(`Terminó ${t}.`, `Finished ${t}.`) : L(`Pasó ${t} a ${(ST[x.b] || [x.b])[0]}.`, `Moved ${t} to ${(ST[x.b] || [0, x.b])[1]}.`), task);
       case "date": return T(w, x.b === "" || x.b == null ? L(`Dejó sin fecha ${t}.`, `Removed the date from ${t}.`) : L(`Movió ${t} al ${day(+x.b)}.`, `Moved ${t} to ${day(+x.b)}.`), task);
@@ -26,7 +27,7 @@ export function words(l: N[], lang: string, tz: string) {
       default: return null;
     }
   };
-  const all = l.map(one).filter((m) => m !== null), chat = (n: string) => /^[mev]:/.test(n), moves = all.filter((m) => !chat(m.tag));
+  const all = l.map(one).filter((m) => m !== null), chat = (n: string) => /^[mevx]:/.test(n), moves = all.filter((m) => !chat(m.tag));
   // Un cambio en grupo no llena la pantalla: más de tres movimientos juntos van en uno solo
   return moves.length > 3 ? [...all.filter((m) => chat(m.tag)), { title: "Hermes", body: L(`Hay ${moves.length} novedades en tus tareas.`, `${moves.length} updates on your tasks.`), tag: moves[0].tag, go: go(l.find((n) => n.tag === moves[0].tag)!, "dia", ""), lang }] : all;
 }

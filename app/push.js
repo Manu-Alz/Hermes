@@ -30,13 +30,13 @@ const Push = (() => {
   }
 
   /* ---- Tocar un aviso: lleva a la tarea, la charla o la reunión, aunque sea de otro equipo ---- */
-  function to(go1) { let p; try { p = String(go1).split('/').map(decodeURIComponent); } catch { return; } if (p.length !== 3 || !/^[0-9a-f-]{36}$/.test(p[0]) || !/^(tarea|charla|reunion|dia)$/.test(p[1])) return; way = { t: p[0], k: p[1], i: p[2] }; if (Cloud.team?.demo) { location.hash = 'ir=' + go1; return location.reload(); } follow(); }
+  function to(go1) { let p; try { p = String(go1).split('/').map(decodeURIComponent); } catch { return; } if (p.length !== 3 || !/^[0-9a-f-]{36}$/.test(p[0]) || !/^(tarea|charla|reunion|dia|errores)$/.test(p[1])) return; way = { t: p[0], k: p[1], i: p[2] }; if (Cloud.team?.demo) { location.hash = 'ir=' + go1; return location.reload(); } follow(); }
   /* "sure": ya llegó lo del servidor. Antes de eso, si algo no está se espera */
   async function follow(sure1) {
     if (!way || gated() || !Cloud.team) return; const w = way;
     if (w.t !== Cloud.team.id) { if (!Cloud.user) return; way = null; try { const t = (await Cloud.teams()).find(x => x.id === w.t); if (!t) return toast(L('Ya no sos parte de ese equipo.', 'You are no longer part of that team.')); if (Cloud.pending && !await lose()) return; Cloud.drop(); await Plan.load(t.id); way = w; Cloud.enter(t); } catch (e) { return toast(oops(e)); } return follow(); }
     const at = (i, open, gone) => { if (!i && !sure1) return; way = null; if (dlg.open) closeDlg(); i ? open() : toast(gone); };
-    if (w.k === 'tarea') at(task(w.i), () => openTask(w.i), L('Esa tarea ya no está.', 'That task is gone.')); else if (w.k === 'reunion') at(meet(w.i), () => openMeet(w.i, { at: nextOf(meet(w.i)) }), L('Esa reunión ya no está.', 'That meeting is gone.')); else { way = null; if (dlg.open) closeDlg(); w.k === 'charla' && !guest() && (w.i === 'all' || w.i[0] === 'd' && personOf(w.i.split(':').slice(1).find(u => u !== uidOf(S.me))) || w.i[0] === 'p' && (project(w.i.slice(2)) || !sure1)) ? Chat.go(w.i) : go('mine'); }
+    if (w.k === 'errores') { way = null; if (dlg.open) closeDlg(); return Ops.open(); } if (w.k === 'tarea') at(task(w.i), () => openTask(w.i), L('Esa tarea ya no está.', 'That task is gone.')); else if (w.k === 'reunion') at(meet(w.i), () => openMeet(w.i, { at: nextOf(meet(w.i)) }), L('Esa reunión ya no está.', 'That meeting is gone.')); else { way = null; if (dlg.open) closeDlg(); w.k === 'charla' && !guest() && (w.i === 'all' || w.i[0] === 'd' && personOf(w.i.split(':').slice(1).find(u => u !== uidOf(S.me))) || w.i[0] === 'p' && (project(w.i.slice(2)) || !sure1)) ? Chat.go(w.i) : go('mine'); }
   }
   /* De una que se repite, la próxima */
   const nextOf = x => { const T = D.today(); return meets(T, T + 15, y => y.id === x.id).find(m => until(m) > Date.now())?.at || x.at; };

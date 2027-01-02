@@ -1,11 +1,11 @@
 /* Actividad: cada cambio aparece solo, también en las otras ventanas abiertas */
 const told = (g, inside) => {
-  const t = inside ? L('la tarea', 'the task') : `<button type="button" data-open="${esc(g.id2)}"${task(g.id2) ? '' : ' disabled'}>${esc(g.t)}</button>`, b = v => `<b>${esc(v)}</b>`, st = v => `<b class="stn">${glyph(v)}${esc(stName(v))}</b>`;
+  const t = inside ? L('la tarea', 'the task') : `<button type="button" data-open="${esc(g.id2)}"${task(g.id2) ? '' : ' disabled'}>${esc(g.t)}</button>`, b = v => `<b>${esc(v)}</b>`, st = v => `<b class="stn">${glyph(stKind(v))}${esc(stName(v))}</b>`;
   switch (g.k) {
     case 'add': return L(`sumó ${t}`, `added ${t}`);
     case 'st': return g.b === 'done' ? L(`terminó ${t}`, `finished ${t}`) : L(`pasó ${t} a ${st(g.b)}`, `moved ${t} to ${st(g.b)}`);
     case 'date': return g.b == null || g.b === '' ? L(`dejó sin fecha ${t}`, `removed the date from ${t}`) : L(`movió ${t} al ${b(D.short(g.b).replace(' ', '\u00a0'))}`, `moved ${t} to ${b(D.short(g.b).replace(' ', '\u00a0'))}`) + (g.a ? L(` y se ${g.a === 1 ? 'corrió 1 paso' : `corrieron ${+g.a} pasos`} más`, ` and ${+g.a} more ${g.a === 1 ? 'step' : 'steps'} followed`) : '');
-    case 'who': return g.b ? L(`le pasó ${t} a ${b(g.b)}`, `assigned ${t} to ${b(g.b)}`) : L(`dejó ${t} sin responsable`, `unassigned ${t}`);
+    case 'who': return g.b && g.a === '-' ? L(`dejó ${t} a cargo de ${b(g.b)}`, `left ${t} with ${b(g.b)}`) : g.b ? L(`le pasó ${t} a ${b(g.b)}`, `assigned ${t} to ${b(g.b)}`) : L(`dejó ${t} sin responsable`, `unassigned ${t}`);
     case 'com': return L(`comentó en ${t}`, `commented on ${t}`) + `<q>${rich(g.b)}</q>`;
     case 'file': return L(`adjuntó ${b(g.b)} a ${t}`, `attached ${b(g.b)} to ${t}`);
     case 'msg': return L('avisó', 'posted') + `<q>${rich(g.b)}</q>`;
@@ -14,6 +14,7 @@ const told = (g, inside) => {
     case 'back': return L(`recuperó ${g.id2 ? t : b(g.t)} de la papelera`, `restored ${g.id2 ? t : b(g.t)} from the trash`);
     case 'proj': return L(`creó el proyecto ${b(g.t)}`, `created the project ${b(g.t)}`) + (g.b ? L(` con ${+g.b} pasos`, ` with ${+g.b} steps`) : '');
     case 'imp': return L(`trajo ${+g.b === 1 ? '1 tarea' : `${+g.b} tareas`} a ${b(g.t)}`, `brought ${+g.b === 1 ? '1 task' : `${+g.b} tasks`} into ${b(g.t)}`);
+    case 'cols': return L('cambió las columnas del tablero', 'changed the board columns');
     default: return L(`cambió ${t}`, `edited ${t}`);
   }
 };

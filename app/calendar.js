@@ -20,4 +20,4 @@ VIEWS.cal = {
     });
   }
 };
-const rowTask = t => `<button type="button" class="row${late(t) ? ' is-late' : ''}" data-open="${esc(t.id)}">${glyph(t.st)}<span><b>${esc(t.title)}</b><small>${stName(t.st)}${S.cur === 'all' ? ' · ' + esc(project(t.p)?.name) : ''}</small></span>${t.who ? av(t.who) : ''}</button>`;
+const rowTask = t => `<button type="button" class="row${late(t) ? ' is-late' : ''}" data-open="${esc(t.id)}">${glyph(t.st)}<span><b>${esc(t.title)}</b><small>${esc(colOf(t).name)}${S.cur === 'all' ? ' · ' + esc(project(t.p)?.name) : ''}</small></span>${t.who ? pile(hands(t)) : ''}</button>`;
